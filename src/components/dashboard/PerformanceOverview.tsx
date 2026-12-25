@@ -77,7 +77,7 @@ export function PerformanceOverview({ series, range, height }: {
       ) : (
         <div style={{ height, display: "grid", placeItems: "center", textAlign: "center", color: "var(--text-muted)" }}>
           <div>
-            <Eye size={26} style={{ opacity: 0.4, marginBottom: 8 }} />
+            <Eye size={26} aria-hidden="true" style={{ display: "block", margin: "0 auto 8px", opacity: 0.4 }} />
             <div style={{ fontSize: 13.5 }}>No view data for this period yet.</div>
             <div style={{ fontSize: 12.5, marginTop: 2 }}>Views appear here once people read your published releases.</div>
           </div>

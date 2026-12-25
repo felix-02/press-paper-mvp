@@ -96,7 +96,8 @@ export function LineChart({
   const y = (v: number) => padT + plotH - (v / yMax) * plotH;
 
   const labelIndices = xLabels.flatMap((label, i) => label ? [i] : []);
-  const step = Math.max(1, Math.ceil(labelIndices.length * (xLabels.length > 30 ? 32 : 22) / plotW));
+  const labelSize = W >= 800 ? 12 : 10.5;
+  const step = Math.max(1, Math.ceil(labelIndices.length * (xLabels.length > 30 ? 32 : 18) / plotW));
   const ticks = Array.from({ length: yTicks + 1 }, (_, i) => (yMax / yTicks) * i);
 
   return (
@@ -104,8 +105,8 @@ export function LineChart({
       {/* y grid + labels */}
       {ticks.map((t, i) => (
         <g key={i}>
-          <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--border-strong)" strokeWidth="1" />
-          <text x={padL - 8} y={y(t) + 3} textAnchor="end" fontSize="10.5" fill="var(--text-faint)">
+          <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeWidth="1" />
+          <text x={padL - 8} y={y(t) + 3} textAnchor="end" fontSize={labelSize} fill="var(--text-muted)">
             {formatY(t)}
           </text>
         </g>
@@ -117,8 +118,8 @@ export function LineChart({
           x={x(i, xLabels.length)}
           y={H - 6}
           textAnchor="middle"
-          fontSize="10.5"
-          fill="var(--text-faint)"
+          fontSize={labelSize}
+          fill="var(--text-muted)"
         >
           {xLabels[i]}
         </text>

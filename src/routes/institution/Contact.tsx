@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Mail, Send } from "lucide-react";
+import { CheckCircle2, Lock, Mail, Send } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Avatar } from "@/components/brand/Avatar";
 import { PageHeader } from "@/components/dashboard/Panels";
@@ -17,6 +17,7 @@ export function InstitutionContact() {
   const email = user?.email ?? "";
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [reference, setReference] = useState<string>();
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const sending = status === "sending";
@@ -29,7 +30,8 @@ export function InstitutionContact() {
     setError("");
     setStatus("sending");
     try {
-      await sendContactMessage({ name, email, subject: subject.trim(), message: message.trim(), company: "" });
+      const code = await sendContactMessage({ name, email, subject: subject.trim(), message: message.trim(), company: "" });
+      setReference(code);
       setStatus("sent");
       setSubject("");
       setMessage("");
@@ -45,27 +47,30 @@ export function InstitutionContact() {
       <section className="pp-card pp-card-pad">
         {status === "sent" ? (
           <div className="pp-workspace-sent" role="status">
-            <CheckCircle2 size={32} aria-hidden="true" />
-            <h2 className="pp-section-title">Message Sent</h2>
+            <span><CheckCircle2 size={30} strokeWidth={1.7} aria-hidden="true" /></span>
+            <h2>Message Sent</h2>
+            {reference && <p>Reference {reference}</p>}
             <button type="button" className="pp-btn pp-btn-outline" onClick={() => setStatus("idle")}>
               Send Another Message
             </button>
           </div>
         ) : (
-          <form className="pp-workspace-contact" onSubmit={submit}>
+          <form className="pp-workspace-contact" onSubmit={submit} aria-labelledby="contact-title">
+            <h2 id="contact-title">Send a Message</h2>
             <div>
-              <h2 id="contact-from">From</h2>
+              <span id="contact-from">From</span>
               <div className="pp-workspace-sender" role="group" aria-labelledby="contact-from">
-                <Avatar name={name} src={org.avatarUrl} size={38} />
+                <Avatar name={name} src={org.avatarUrl} size={34} />
                 <div><strong>{name}</strong><span>{email}</span></div>
+                <Lock size={15} aria-label="Sender details are locked" />
               </div>
             </div>
             <label>Subject
-              <input className="pp-input" value={subject} maxLength={200} required disabled={sending}
+              <input className="pp-input" placeholder="Enter a short subject" value={subject} maxLength={200} required disabled={sending}
                 onChange={(event) => setSubject(event.target.value)} />
             </label>
             <label>Message
-              <textarea className="pp-input" value={message} rows={8} maxLength={5000} required disabled={sending}
+              <textarea className="pp-input" placeholder="Write your message" value={message} rows={8} maxLength={5000} required disabled={sending}
                 onChange={(event) => setMessage(event.target.value)} />
             </label>
             {error && <p role="alert">{error}</p>}

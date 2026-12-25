@@ -22,7 +22,7 @@ export function Audience() {
     return (
       <AppShell kind="institution">
         <PageHeader title="Audience" icon={Users} />
-        <div role="status" aria-label="Loading audience data" className="pp-metrics-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14 }}>
+        <div role="status" aria-label="Loading audience data" className="pp-metrics-grid pp-workspace-metrics">
           {[0, 1, 2, 3, 4].map((i) => (
             <MetricCardSkeleton key={i} />
           ))}
@@ -45,7 +45,7 @@ export function Audience() {
     <AppShell kind="institution">
       <PageHeader title="Audience" icon={Users} />
 
-      <div className="pp-metrics-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14, marginBottom: 18 }}>
+      <div className="pp-metrics-grid pp-workspace-metrics">
         {metrics.map((m) => (
           <MetricCard key={m.label} metric={m} />
         ))}

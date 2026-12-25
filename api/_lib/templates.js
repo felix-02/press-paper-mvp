@@ -41,7 +41,7 @@ function layout({ title, bodyHtml, preheader = "" }) {
 </html>`;
 }
 
-export function contactNotification({ name, email, subject, message }) {
+export function contactNotification({ name, email, subject, message, reference }) {
   const bodyHtml = `
     <h1 style="margin:0 0 16px;font-size:22px;font-weight:800;color:${BRAND};">New contact message</h1>
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;color:#d4d4d4;">
@@ -51,19 +51,20 @@ export function contactNotification({ name, email, subject, message }) {
     </table>
     <div style="margin:20px 0 0;padding:16px 20px;border:1px solid ${BORDER};border-radius:12px;background:#0d0d0d;"><p style="margin:0;font-size:14px;line-height:1.65;color:#d4d4d4;white-space:pre-wrap;">${escapeHtml(message)}</p></div>`;
   return {
-    subject: `New contact: ${subject || "No subject"} — from ${name}`,
+    subject: `[${reference}] New contact: ${subject || "No subject"} — from ${name}`,
     html: layout({ title: "New contact message", bodyHtml }),
   };
 }
 
-export function contactAck({ name }) {
+export function contactAck({ name, reference }) {
   const first = escapeHtml(String(name || "").trim().split(" ")[0] || "there");
   const bodyHtml = `
     <h1 style="margin:0 0 16px;font-size:24px;font-weight:800;color:${BRAND};">Thanks, ${first}.</h1>
+    <p style="margin:0 0 16px;font-size:15px;color:${BRAND};">Reference ${escapeHtml(reference)}</p>
     <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#d4d4d4;">We've received your message and will get back to you within <strong style="color:${BRAND};">1–2 business days</strong>.</p>
     <p style="margin:0;font-size:14px;line-height:1.65;color:${MUTED};">— The Presspaper team</p>`;
   return {
-    subject: "We received your message — Presspaper",
+    subject: `[${reference}] We received your message — Presspaper`,
     html: layout({
       title: "Thanks for contacting Presspaper",
       preheader: "We'll get back to you within 1–2 business days.",

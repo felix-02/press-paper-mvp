@@ -50,7 +50,7 @@ export function AppShell({
   kind,
   children,
   maxWidth = 1320,
-  contentPad = 28,
+  contentPad = kind === "institution" ? 29 : 28,
 }: {
   kind: "institution" | "individual";
   children: ReactNode;
@@ -63,6 +63,7 @@ export function AppShell({
   return (
     <div
       className="pp-app-min pp-app-shell"
+      data-kind={kind}
       data-theme={resolvedTheme}
     >
       <TopBar kind={kind} />

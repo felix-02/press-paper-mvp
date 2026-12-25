@@ -41,7 +41,7 @@ export function SidebarInstitution({ collapsed = false, onToggle }: { collapsed?
         overflowY: "auto",
         display: "flex",
         flexDirection: "column",
-        padding: "16px 12px 14px",
+        padding: "25px 12px 14px",
       }}
     >
       <nav className="pp-sidebar-nav" aria-label="Institution navigation" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -50,12 +50,12 @@ export function SidebarInstitution({ collapsed = false, onToggle }: { collapsed?
         <NavItem collapsed={collapsed} to="/inst/publish" icon={<PenSquare size={ic} />} label="Publish" />
         <NavItem collapsed={collapsed} to="/inst/releases" icon={<FileText size={ic} />} label="Releases" />
 
-        <div style={{ height: 12 }} />
+        <div style={{ height: 8 }} />
         {!collapsed && <SidebarCaption>Insights</SidebarCaption>}
         <NavItem collapsed={collapsed} to="/inst/analytics" icon={<BarChart3 size={ic} />} label="Analytics" />
         <NavItem collapsed={collapsed} to="/inst/audience" icon={<Users size={ic} />} label="Audience" />
 
-        <div style={{ height: 12 }} />
+        <div style={{ height: 8 }} />
         {!collapsed && <SidebarCaption>Organisation</SidebarCaption>}
         <NavItem collapsed={collapsed} to="/inst/profile" icon={<Building2 size={ic} />} label="Profile" />
         <NavItem collapsed={collapsed} to="/inst/team" icon={<UserCog size={ic} />} label="Team" />
@@ -64,9 +64,9 @@ export function SidebarInstitution({ collapsed = false, onToggle }: { collapsed?
 
       {!collapsed && (
         <>
-          <div style={{ height: 1, background: "var(--border)", margin: "16px 4px" }} />
+          <div style={{ height: 1, background: "var(--border)", margin: "24px 8px 18px" }} />
           <SidebarCaption>Publishing status</SidebarCaption>
-          <div className="pp-sidebar-status" style={{ display: "flex", flexDirection: "column", gap: 9, padding: "0 11px" }}>
+          <div className="pp-sidebar-status" style={{ display: "flex", flexDirection: "column", gap: 10, padding: "0 11px" }}>
             {PUBLISHING_STATUS.map((s) => (
               <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>{s.label}</span>

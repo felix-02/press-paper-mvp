@@ -12,7 +12,6 @@ import {
   Search,
   Settings as SettingsIcon,
   Sun,
-  SunMoon,
   UserRound,
   X,
 } from "lucide-react";
@@ -212,11 +211,11 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
       }}
     >
       <div className="pp-topbar-brand">
-        <Logo size={19} to={kind === "institution" ? "/inst" : "/home"} />
+        <Logo size={kind === "institution" ? 20 : 19} to={kind === "institution" ? "/inst" : "/home"} />
       </div>
 
       {/* search */}
-      <div id="pp-global-search" className="pp-topbar-search" data-open={searchOpen} style={{ flex: 1, display: "flex", justifyContent: "center", padding: "0 24px", position: "relative" }}>
+      <div id="pp-global-search" className="pp-topbar-search" data-open={searchOpen} style={{ flex: 1, display: "flex", justifyContent: "center", padding: kind === "institution" ? "0 72px 0 24px" : "0 24px", position: "relative" }}>
         <div style={{ width: "100%", maxWidth: 540, position: "relative" }}>
           <div
             style={{
@@ -372,7 +371,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
       </div>
 
       {/* right cluster */}
-      <div className="pp-topbar-actions" style={{ display: "flex", alignItems: "center", gap: 14, paddingRight: 22, flexShrink: 0, position: "relative" }}>
+      <div className="pp-topbar-actions" style={{ display: "flex", alignItems: "center", gap: 14, paddingRight: kind === "institution" ? 10 : 22, flexShrink: 0, position: "relative" }}>
         <button
           type="button"
           ref={searchButtonRef}
@@ -437,7 +436,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
               className="pp-notification-popover pp-popover"
               style={{
                 position: "absolute",
-                top: "calc(100% + 8px)",
+                top: kind === "institution" ? "calc(100% + 14px)" : "calc(100% + 8px)",
                 right: 0,
                 width: 360,
                 background: "var(--surface-1)",
@@ -447,10 +446,10 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                 overflow: "hidden",
               }}
             >
-              <div style={{ padding: "13px 16px", borderBottom: "1px solid var(--border)", fontSize: 14, fontWeight: 700 }}>Notifications</div>
+              <div className="pp-notification-title">Notifications</div>
               <div className="pp-divided-list" style={{ maxHeight: "min(420px, calc(100dvh - var(--topbar-h) - 80px))", overflowY: "auto" }}>
                 {notifications.length === 0 ? (
-                  <div style={{ padding: "28px 16px", textAlign: "center", color: "var(--text-muted)", fontSize: 13.5 }}>
+                  <div className="pp-notification-empty">
                     {kind === "institution" ? "No New Notifications" : "You're all caught up. Follow institutions to get notified of new releases."}
                   </div>
                 ) : (
@@ -519,10 +518,10 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
           >
             {kind === "institution" ? (
               <>
-                <InstitutionMark institution={institution} size={28} />
-                <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13.5, fontWeight: 500 }}>
+                <InstitutionMark institution={institution} size={29} />
+                <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 500 }}>
                   {orgName}
-                  {institution.verified && <Verified size={13} />}
+                  {institution.verified && <Verified size={15} />}
                 </span>
               </>
             ) : (
@@ -550,11 +549,11 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
               {kind === "institution" ? (
                 <>
                   <Link to="/inst/profile" className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
-                    <Building2 size={16} />
+                    <Building2 size={18} />
                     <span>Profile</span>
                   </Link>
                   <Link to="/inst/settings" className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
-                    <SettingsIcon size={16} />
+                    <SettingsIcon size={18} />
                     <span>Settings</span>
                   </Link>
                   <Link to="/inst/audience" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
@@ -576,7 +575,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                     <span>Contact Us</span>
                   </Link>
                   <div className="pp-account-menu-row">
-                    <SunMoon size={16} aria-hidden="true" />
+                    {resolvedTheme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
                     <span>Appearance</span>
                     <AppearanceOptions compact />
                   </div>
@@ -603,7 +602,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                 disabled={signingOut}
                 onClick={() => void logout()}
               >
-                <LogOut size={16} />
+                <LogOut size={kind === "institution" ? 18 : 16} />
                 <span>{signingOut ? "Signing out…" : kind === "institution" ? "Sign Out" : "Sign out"}</span>
               </button>
             </div>

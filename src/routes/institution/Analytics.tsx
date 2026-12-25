@@ -26,14 +26,14 @@ export function Analytics() {
       <AppShell kind="institution">
         <PageHeader title="Analytics" icon={BarChart3} />
         <div role="status" aria-label="Loading analytics">
-          <div className="pp-metrics-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 18 }}>
+          <div className="pp-metrics-grid pp-workspace-metrics pp-workspace-metrics-three">
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <MetricCardSkeleton key={i} />
             ))}
           </div>
           <div className="pp-card" style={{ padding: 18 }}>
-            <Skeleton w={180} h={15} style={{ marginBottom: 18 }} />
-            <Skeleton w="100%" h={250} r={10} />
+            <Skeleton w={180} h={15} style={{ marginBottom: 20 }} />
+            <Skeleton w="100%" h={318} r={10} />
           </div>
         </div>
       </AppShell>
@@ -84,17 +84,17 @@ export function Analytics() {
         }
       />
 
-      <div className="pp-metrics-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 18 }}>
+      <div className="pp-metrics-grid pp-workspace-metrics pp-workspace-metrics-three">
         {metrics.map((m) => (
           <MetricCard key={m.label} metric={m} />
         ))}
       </div>
 
       <div style={{ marginBottom: 18 }}>
-        <PerformanceOverview series={stats.viewSeries} range={range} height={250} />
+        <PerformanceOverview series={stats.viewSeries} range={range} height={318} />
       </div>
 
-      <div className="pp-responsive-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 18 }}>
+      <div className="pp-responsive-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
         <Panel title="Content Type Performance">
           {typePerf.length === 0 ? (
             <div style={{ fontSize: 13.5, color: "var(--text-muted)", padding: "8px 0" }}>No releases yet.</div>
@@ -117,7 +117,7 @@ export function Analytics() {
               <Donut
                 segments={engagement.map((e) => ({ pct: e.pct, color: e.color }))}
                 size={150}
-                thickness={24}
+                thickness={22}
                 centerTop={formatCount(totalEng)}
                 centerBottom="Total"
               />

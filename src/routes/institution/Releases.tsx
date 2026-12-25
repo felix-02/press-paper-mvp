@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/primitives/Skeleton";
 import { InlineSpinner } from "@/components/primitives/Bits";
 import { matchesReleaseType, useReleaseTypes } from "@/lib/useReleaseTypes";
 
-const COLS = "minmax(0,1fr) 132px 118px 150px 74px 104px 40px";
+const COLS = "minmax(0,1fr) 132px 118px 150px 74px 104px 28px";
 const STATUS_OPTIONS = ["All Statuses", "Published", "Draft", "Scheduled", "Archived"];
 
 function HeaderCell({ children, right }: { children: React.ReactNode; right?: boolean }) {
@@ -268,7 +268,7 @@ export function Releases() {
       />
 
       {/* toolbar */}
-      <div className="pp-release-filters" style={{ display: "flex", gap: 12, marginBottom: 16, alignItems: "center" }}>
+      <div className="pp-release-filters" style={{ display: "flex", gap: 14, marginBottom: 18, alignItems: "center" }}>
         <div
           className="pp-release-search-field"
           style={{
@@ -333,7 +333,7 @@ export function Releases() {
       ) : !loadError ? (
         <>
           <div className="pp-card pp-release-table" role="region" aria-label="Releases table" tabIndex={0}>
-            <div className="pp-release-table-head" style={{ display: "grid", gridTemplateColumns: COLS, gap: 14, padding: "13px 18px", background: "var(--surface-2)" }}>
+            <div className="pp-release-table-head" style={{ display: "grid", gridTemplateColumns: COLS, gap: 14, padding: "13px 18px", background: "color-mix(in srgb, var(--surface-2) 68%, var(--surface-1))" }}>
               <HeaderCell>Release</HeaderCell>
               <HeaderCell>Type</HeaderCell>
               <HeaderCell>Status</HeaderCell>

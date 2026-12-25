@@ -12,8 +12,9 @@ export async function sendContactMessage(form: ContactMessage) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(form),
   });
-  const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string };
+  const data = await response.json().catch(() => ({})) as { ok?: boolean; error?: string; reference?: string };
   if (!response.ok || data.ok !== true) {
     throw new Error(data.error || "Could not send your message. Please try again.");
   }
+  return data.reference;
 }

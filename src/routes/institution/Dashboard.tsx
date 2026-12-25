@@ -31,15 +31,15 @@ export function Dashboard() {
       <AppShell kind="institution">
         <PageHeader title="Dashboard" icon={LayoutDashboard} />
         <div role="status" aria-label="Loading organisation data">
-          <div className="pp-metrics-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14, marginBottom: 18 }}>
+          <div className="pp-metrics-grid pp-workspace-metrics">
             {[0, 1, 2, 3, 4].map((i) => (
               <MetricCardSkeleton key={i} />
             ))}
           </div>
-          <div className="pp-responsive-grid" style={{ display: "grid", gridTemplateColumns: "1.62fr 1fr", gap: 18, alignItems: "start" }}>
+          <div className="pp-responsive-grid" style={{ display: "grid", gridTemplateColumns: "1.62fr 1fr", gap: 20, alignItems: "start" }}>
             <div className="pp-card" style={{ padding: 18 }}>
               <Skeleton w={180} h={15} style={{ marginBottom: 18 }} />
-              <Skeleton w="100%" h={236} r={10} />
+              <Skeleton w="100%" h={226} r={10} />
             </div>
             <div className="pp-card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
               <Skeleton w={140} h={15} />
@@ -123,17 +123,17 @@ export function Dashboard() {
       />
 
       {/* metric row */}
-      <div className="pp-metrics-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14, marginBottom: 18 }}>
+      <div className="pp-metrics-grid pp-workspace-metrics">
         {metrics.map((m) => (
           <MetricCard key={m.label} metric={m} />
         ))}
       </div>
 
       {/* main grid */}
-      <div className="pp-responsive-grid" style={{ display: "grid", gridTemplateColumns: "1.62fr 1fr", gap: 18, alignItems: "start" }}>
+      <div className="pp-responsive-grid" style={{ display: "grid", gridTemplateColumns: "1.62fr 1fr", gap: 20, alignItems: "start" }}>
         {/* left */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <PerformanceOverview series={stats.viewSeries} range={range} height={236} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <PerformanceOverview series={stats.viewSeries} range={range} height={226} />
 
           <Panel title="Recent Releases" action={<Link to="/inst/releases" className="pp-link-muted">View All <ChevronRight size={14} /></Link>}>
             {recent.length === 0 ? (
@@ -171,7 +171,7 @@ export function Dashboard() {
         </div>
 
         {/* right */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <Panel title="Top Performing">
             {topReleases.length === 0 ? (
               <div style={{ fontSize: 13.5, color: "var(--text-muted)", padding: "8px 0" }}>

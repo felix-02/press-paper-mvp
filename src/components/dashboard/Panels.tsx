@@ -23,7 +23,7 @@ export function PageHeader({
 }) {
   return (
     <header className="pp-workspace-heading">
-      <h1><Icon size={24} aria-hidden="true" />{title}</h1>
+      <h1><Icon size={25} strokeWidth={1.7} aria-hidden="true" />{title}</h1>
       {actions && <div>{actions}</div>}
     </header>
   );
@@ -46,17 +46,7 @@ export function Panel({
   return (
     <section className="pp-card" style={{ display: "flex", flexDirection: "column", minWidth: 0, ...style }}>
       {(title || action) && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-            padding: "16px 18px",
-            borderBottom: "1px solid var(--border)",
-          }}
-        >
+        <div className="pp-panel-heading">
           {typeof title === "string" ? <h2 className="pp-section-title">{title}</h2> : title}
           {action}
         </div>
@@ -69,14 +59,12 @@ export function Panel({
 /** Metric tile. Values are supplied by the page's runtime data source. */
 export function MetricCard({ metric }: { metric: Metric }) {
   return (
-    <div className="pp-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, color: "var(--text-secondary)" }}>
-        <span aria-hidden style={{ width: 7, height: 7, borderRadius: 999, background: metric.color }} />
+    <div className="pp-card pp-metric-card">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: "var(--text-secondary)" }}>
+        <span aria-hidden style={{ width: 6, height: 6, flexShrink: 0, borderRadius: 999, background: metric.color }} />
         {metric.label}
       </div>
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: "0" }}>{metric.value}</span>
-      </div>
+      <strong>{metric.value}</strong>
       <Delta value={metric.delta} positive={metric.positive} neutral={!/^[+-]/.test(metric.delta)} />
     </div>
   );

@@ -3,7 +3,7 @@ import { LogOut, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { AppearanceOptions } from "@/components/common/AppearanceOptions";
-import { PageHeader, Panel } from "@/components/dashboard/Panels";
+import { PageHeader } from "@/components/dashboard/Panels";
 import { InlineSpinner } from "@/components/primitives/Bits";
 import { AppShell } from "@/components/shells/AppShell";
 import { supabase } from "@/lib/supabase";
@@ -43,29 +43,34 @@ export function InstitutionSettings() {
   return (
     <AppShell kind="institution">
       <PageHeader title="Settings" icon={Settings} />
-      <Panel title="Account" style={{ marginBottom: 16 }} action={
-        <button type="button" className="pp-btn pp-btn-outline" disabled={signingOut} aria-busy={signingOut} onClick={logout}>
-          {signingOut ? <><InlineSpinner /> Signing out…</> : <><LogOut size={15} /> Sign Out</>}
-        </button>
-      }>
+      <section className="pp-card pp-settings-card">
+        <header>
+          <h2>Account</h2>
+          <button type="button" className="pp-btn pp-btn-outline" disabled={signingOut} aria-busy={signingOut} onClick={logout}>
+            {signingOut ? <><InlineSpinner /> Signing out…</> : <><LogOut size={15} /> Sign Out</>}
+          </button>
+        </header>
         <dl className="pp-settings-account">
-          <dt>Email</dt><dd>{user?.email ?? "Unavailable"}</dd>
-          <dt>Account Type</dt><dd>Institution</dd>
-          <dt>Password</dt>
-          <dd>
-            <span aria-label="Hidden password">••••••••</span>
-            <button type="button" className="pp-btn pp-btn-outline" disabled={!user?.email || reset === "sending" || reset === "sent"}
-              aria-busy={reset === "sending"} onClick={changePassword}>
-              {reset === "sending" ? <><InlineSpinner /> Sending…</> : "Change Password"}
-            </button>
-          </dd>
+          <div><dt>Email</dt><dd>{user?.email ?? "Unavailable"}</dd></div>
+          <div><dt>Account Type</dt><dd>Institution</dd></div>
+          <div>
+            <dt>Password</dt>
+            <dd>
+              <span aria-label="Hidden password">••••••••••••</span>
+              <button type="button" className="pp-btn pp-btn-outline" disabled={!user?.email || reset === "sending" || reset === "sent"}
+                aria-busy={reset === "sending"} onClick={changePassword}>
+                {reset === "sending" ? <><InlineSpinner /> Sending…</> : "Change Password"}
+              </button>
+            </dd>
+          </div>
         </dl>
         {reset === "sent" && <p className="pp-password-status" role="status">Check your email for a link to change your password.</p>}
         {reset === "error" && <p className="pp-password-status" role="alert">Couldn't send the password reset email. Please try again.</p>}
-      </Panel>
-      <Panel title="Appearance">
+      </section>
+      <section className="pp-card pp-settings-card">
+        <h2>Appearance</h2>
         <AppearanceOptions />
-      </Panel>
+      </section>
     </AppShell>
   );
 }

@@ -26,7 +26,7 @@ export function ReleaseTypesCard({ slug, canEdit }: { slug: string | null; canEd
   return (
     <Panel
       title="Release Types"
-      bodyStyle={{ padding: "6px 18px" }}
+      bodyStyle={{ padding: "6px 23px" }}
       action={canEdit && !draft && (
         <button type="button" className="pp-btn pp-btn-outline pp-org-profile-action"
           aria-label="Edit release types" onClick={() => setDraft(types)} disabled={loading || error}>

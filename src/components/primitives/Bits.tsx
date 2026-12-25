@@ -31,8 +31,8 @@ export function Delta({
 }) {
   const color = neutral ? "var(--text-secondary)" : positive ? "var(--green)" : "var(--red)";
   return (
-    <span style={{ fontSize: 12.5 }}>
-      <span style={{ color, fontWeight: 600 }}>{value}</span>
+    <span style={{ fontSize: neutral ? 13 : 12.5 }}>
+      <span style={{ color, fontWeight: neutral ? 500 : 600 }}>{value}</span>
       {suffix && <span style={{ color: "var(--text-muted)" }}> {suffix}</span>}
     </span>
   );

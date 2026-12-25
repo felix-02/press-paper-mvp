@@ -156,12 +156,12 @@ export function InstitutionTeam() {
                 onKeyDown={(e) => e.key === "Enter" && !sending && void sendInvite()}
                 style={{ flex: "1 1 240px", minWidth: 0 }}
               />
-              <select className="pp-input" aria-label="Invite role" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)} style={{ width: 130 }}>
+              <select className="pp-input" aria-label="Invite role" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)} style={{ width: "clamp(130px, 16vw, 180px)" }}>
                 <option value="admin">Publisher</option>
                 <option value="editor">Editor</option>
                 <option value="viewer">Analyst</option>
               </select>
-              <button type="button" onClick={sendInvite} disabled={sending} aria-busy={sending} className="pp-btn pp-btn-primary" style={{ opacity: sending ? 0.7 : 1 }}>
+              <button type="button" onClick={sendInvite} disabled={sending} aria-busy={sending} className="pp-btn pp-btn-primary" style={{ paddingInline: 20, opacity: sending ? 0.7 : 1 }}>
                 {sending ? <><InlineSpinner /> Creating…</> : "Create Invite"}
               </button>
             </div>
@@ -248,7 +248,7 @@ export function InstitutionTeam() {
             const isOwner = m.role === "owner";
             const canEditRole = org.can.approve && !isOwner; // owner-only role management
             return (
-              <div key={m.user_id} className="pp-team-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 0", borderTop: index === 0 ? "none" : "1px solid var(--border)" }}>
+              <div key={m.user_id} className="pp-team-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "5px 0", borderTop: index === 0 ? "none" : "1px solid var(--border)" }}>
                 <Avatar name={m.full_name || m.email} src={isOwner ? org.avatarUrl || m.avatar_url : m.avatar_url} size={38} />
                 <div className="pp-team-identity" style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 600 }}>{m.full_name || m.email}</div>

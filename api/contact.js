@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { Resend } from "resend";
 import { contactAck, contactNotification } from "./_lib/templates.js";
 
@@ -43,7 +44,9 @@ export default async function handler(req, res) {
   const to = process.env.CONTACT_TO_EMAIL || "info@presspaper.ai";
 
   try {
-    const notify = contactNotification({ name, email, subject, message });
+    // Support can search the inbox by sender and the same short code the sender sees.
+    const reference = `PP-${randomInt(1000, 10000)}`;
+    const notify = contactNotification({ name, email, subject, message, reference });
     const { error } = await resend.emails.send({
       from,
       to,
@@ -54,13 +57,13 @@ export default async function handler(req, res) {
     if (error) throw new Error(error.message || "Failed to send email");
 
     try {
-      const ack = contactAck({ name });
+      const ack = contactAck({ name, reference });
       await resend.emails.send({ from, to: email, subject: ack.subject, html: ack.html });
     } catch (error) {
       console.warn("ack email warning:", error?.message);
     }
 
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, reference });
   } catch (error) {
     console.error("contact error:", error);
     return res.status(500).json({ error: "Could not send your message. Please try again." });

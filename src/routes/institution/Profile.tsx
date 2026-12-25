@@ -60,6 +60,7 @@ function Verification({ status, since, domain }: { status: string; since?: strin
   return (
     <Panel
       title="Verification"
+      bodyStyle={{ padding: "20px 23px" }}
       action={
         <span className="pp-org-profile-status" data-status={status}>
           {verified && <Verified size={13} label="" />}
@@ -248,7 +249,7 @@ export function Profile() {
         )} />
 
         <section className="pp-card pp-org-profile-summary" aria-label="Organisation identity">
-          <InstitutionMark institution={institution} size={86} shape="square" />
+          <InstitutionMark institution={institution} size={96} shape="square" />
           <div className="pp-org-profile-identity">
             <div className="pp-org-profile-name">
               <h2>{displayName}</h2>
@@ -295,7 +296,7 @@ export function Profile() {
           <Panel
             title="Organisation Details"
             style={{ gridArea: "details" }}
-            bodyStyle={draft ? undefined : { padding: "6px 20px" }}
+            bodyStyle={draft ? undefined : { padding: "8px 23px" }}
             action={canEditProfile && !draft ? (
               <button type="button" className="pp-btn pp-btn-outline pp-org-profile-action" disabled={busy} onClick={() => setDraft(details)}>
                 <Pencil size={14} aria-hidden="true" /> Edit
@@ -369,7 +370,7 @@ export function Profile() {
                 {org.activeMembers.map((member) => (
                   <li key={member.user_id}>
                     <Avatar name={member.full_name || member.email}
-                      src={member.user_id === user?.id ? profile.avatar_url : member.avatar_url} size={36} />
+                      src={member.user_id === user?.id ? profile.avatar_url : member.avatar_url} size={40} />
                     <div className="pp-org-profile-member">
                       <strong>{member.full_name || member.email}</strong>
                       {member.full_name && <span>{member.email}</span>}
@@ -388,7 +389,7 @@ export function Profile() {
             )}
           </Panel>
 
-          <Panel title="Workspace Access" style={{ gridArea: "access" }}>
+          <Panel title="Workspace Access" style={{ gridArea: "access" }} bodyStyle={{ padding: "24px 23px" }}>
             <DetailRows className="pp-org-profile-metadata" rows={[
               ["Your Role", workspaceStatus ?? (role ? ORG_ROLE_LABEL[role] : "No active role")],
               ["Active Members", workspaceStatus ?? String(org.activeMembers.length)],
