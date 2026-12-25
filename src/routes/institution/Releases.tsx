@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Plus, Search, MoreHorizontal, Eye, Send, Trash2, X, AlertCircle, Pencil, Archive, ArchiveRestore } from "lucide-react";
+import { FileText, Plus, Search, MoreHorizontal, Eye, Send, Trash2, X, AlertCircle, Pencil, Archive, ArchiveRestore } from "lucide-react";
 import { AppShell } from "@/components/shells/AppShell";
 import { PageHeader } from "@/components/dashboard/Panels";
 import { StatusPill, MediaThumb } from "@/components/dashboard/ReleaseBits";
@@ -16,10 +16,10 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { useInfiniteScroll } from "@/lib/useInfiniteScroll";
 import { Skeleton } from "@/components/primitives/Skeleton";
 import { InlineSpinner } from "@/components/primitives/Bits";
+import { matchesReleaseType, useReleaseTypes } from "@/lib/useReleaseTypes";
 
 const COLS = "minmax(0,1fr) 132px 118px 150px 74px 104px 40px";
-const TYPE_OPTIONS = ["All types", "Announcement", "Publication", "Consultation", "Statistics & Research"];
-const STATUS_OPTIONS = ["All statuses", "Published", "Draft", "Scheduled", "Archived"];
+const STATUS_OPTIONS = ["All Statuses", "Published", "Draft", "Scheduled", "Archived"];
 
 function HeaderCell({ children, right }: { children: React.ReactNode; right?: boolean }) {
   return (
@@ -98,8 +98,10 @@ export function Releases() {
   // and can be shared between teammates.
   const [params, setParams] = useSearchParams();
   const query = (params.get("q") ?? "").slice(0, 100);
-  const typeFilter = TYPE_OPTIONS.includes(params.get("type") ?? "") ? (params.get("type") as string) : "All types";
-  const statusFilter = STATUS_OPTIONS.includes(params.get("status") ?? "") ? (params.get("status") as string) : "All statuses";
+  const { options } = useReleaseTypes();
+  const typeOptions = ["All Types", ...options, "Other"];
+  const typeFilter = typeOptions.includes(params.get("type") ?? "") ? (params.get("type") as string) : "All Types";
+  const statusFilter = STATUS_OPTIONS.includes(params.get("status") ?? "") ? (params.get("status") as string) : "All Statuses";
   const setUrlParam = (key: string, value: string, defaultValue: string) => {
     setParams((prev) => {
       const p = new URLSearchParams(prev);
@@ -120,8 +122,8 @@ export function Releases() {
       return p;
     }, { replace: true });
   };
-  const setTypeFilter = (value: string) => setUrlParam("type", value, "All types");
-  const setStatusFilter = (value: string) => setUrlParam("status", value, "All statuses");
+  const setTypeFilter = (value: string) => setUrlParam("type", value, "All Types");
+  const setStatusFilter = (value: string) => setUrlParam("status", value, "All Statuses");
 
   // Load the whole organisation workspace, not only releases authored by this user.
   useEffect(() => {
@@ -231,8 +233,8 @@ export function Releases() {
   const rows = live.filter((r) => {
     const q = query.trim().toLowerCase();
     const matchesQuery = !q || r.heading.toLowerCase().includes(q) || (r.subheading ?? "").toLowerCase().includes(q);
-    const matchesType = typeFilter === "All types" || r.type === typeFilter;
-    const matchesStatus = statusFilter === "All statuses" || r.status === statusFilter;
+    const matchesType = matchesReleaseType(r.type, typeFilter, options);
+    const matchesStatus = statusFilter === "All Statuses" || r.status === statusFilter;
     return matchesQuery && matchesType && matchesStatus;
   });
   const tableScroll = useInfiniteScroll(rows.length, 25, `${query}:${typeFilter}:${statusFilter}`);
@@ -257,10 +259,10 @@ export function Releases() {
     <AppShell kind="institution">
       <PageHeader
         title="Releases"
-        subtitle="Manage everything you've published, scheduled or drafted."
+        icon={FileText}
         actions={
           org.can.publish ? <Link to="/inst/publish" className="pp-btn pp-btn-primary">
-            <Plus size={16} /> New release
+            <Plus size={16} /> New Release
           </Link> : undefined
         }
       />
@@ -293,7 +295,7 @@ export function Releases() {
           />
         </div>
         <select aria-label="Release type" value={typeFilter} disabled={loading || Boolean(loadError)} onChange={(e) => setTypeFilter(e.target.value)} style={selectStyle}>
-          {TYPE_OPTIONS.map((t) => (
+          {typeOptions.map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
@@ -337,7 +339,7 @@ export function Releases() {
               <HeaderCell>Status</HeaderCell>
               <HeaderCell>Date</HeaderCell>
               <HeaderCell right>Views</HeaderCell>
-              <HeaderCell right>Engmt.</HeaderCell>
+              <HeaderCell right>Engagement</HeaderCell>
               <HeaderCell right> </HeaderCell>
             </div>
             {rows.length === 0 ? (

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { Delta, ProgressBar } from "@/components/primitives/Bits";
 
 /** Display configuration for a metric backed by a runtime data source. */
@@ -13,23 +14,18 @@ export interface Metric {
 /** Page title block used at the top of every institution screen. */
 export function PageHeader({
   title,
-  subtitle,
+  icon: Icon,
   actions,
 }: {
   title: string;
-  subtitle?: string;
+  icon: LucideIcon;
   actions?: ReactNode;
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", marginBottom: 22, gap: 16 }}>
-      <div>
-        <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "0" }}>{title}</h1>
-        {subtitle && (
-          <p style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 5 }}>{subtitle}</p>
-        )}
-      </div>
-      {actions && <div style={{ display: "flex", gap: 10, flexShrink: 0 }}>{actions}</div>}
-    </div>
+    <header className="pp-workspace-heading">
+      <h1><Icon size={24} aria-hidden="true" />{title}</h1>
+      {actions && <div>{actions}</div>}
+    </header>
   );
 }
 
@@ -55,6 +51,8 @@ export function Panel({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 10,
+            flexWrap: "wrap",
             padding: "16px 18px",
             borderBottom: "1px solid var(--border)",
           }}

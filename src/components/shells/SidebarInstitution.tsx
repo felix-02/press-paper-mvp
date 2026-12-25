@@ -7,7 +7,7 @@ import {
   UserCog,
   Building2,
   Settings,
-  LifeBuoy,
+  Mail,
 } from "lucide-react";
 import { NavItem, SidebarCaption, SidebarToggle } from "./NavItem";
 import { useInstitutionStats } from "@/lib/useInstitutionStats";
@@ -21,13 +21,13 @@ export function SidebarInstitution({ collapsed = false, onToggle }: { collapsed?
         { label: "Drafts", value: "—" },
         { label: "Scheduled", value: "—" },
         { label: "Published", value: "—" },
-        { label: "Total releases", value: "—" },
+        { label: "Total Releases", value: "—" },
       ]
     : [
         { label: "Drafts", value: String(stats.draftCount) },
         { label: "Scheduled", value: String(stats.scheduledCount) },
         { label: "Published", value: String(stats.publishedCount), color: "var(--green)" },
-        { label: "Total releases", value: String(stats.releaseCount) },
+        { label: "Total Releases", value: String(stats.releaseCount) },
       ];
   return (
     <aside
@@ -78,7 +78,7 @@ export function SidebarInstitution({ collapsed = false, onToggle }: { collapsed?
       )}
 
       <div style={{ marginTop: "auto", paddingTop: 16 }}>
-        <NavItem collapsed={collapsed} to="/help" icon={<LifeBuoy size={18} />} label="Help Centre" />
+        <NavItem collapsed={collapsed} to="/inst/contact" icon={<Mail size={ic} />} label="Contact Us" />
         {onToggle && <SidebarToggle collapsed={collapsed} onToggle={onToggle} />}
       </div>
     </aside>

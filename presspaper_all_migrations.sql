@@ -1,5 +1,5 @@
 -- ============================================================================
--- PRESSPAPER - ALL MIGRATIONS (0001 -> 0025), IN ORDER, IN ONE FILE.
+-- PRESSPAPER - ALL MIGRATIONS (0001 -> 0026), IN ORDER, IN ONE FILE.
 -- For a new Presspaper database, paste this entire file into the Supabase SQL Editor.
 -- For an existing database, apply each pending file in supabase/migrations in order.
 -- After running, make yourself the platform admin (once):
@@ -5133,3 +5133,35 @@ create trigger trg_lock_org_category
 -- The release CHECK constraint runs under the role writing the release.
 revoke execute on function public.valid_release_extras(jsonb, text, uuid) from public, anon;
 grant execute on function public.valid_release_extras(jsonb, text, uuid) to authenticated;
+
+
+-- ////////////////////////////////////////////////////////////////////////
+-- 0026_org_release_types.sql
+-- ////////////////////////////////////////////////////////////////////////
+-- A missing preference means the organisation uses the full platform catalogue.
+-- These choices configure the publisher. They never change existing releases.
+create table if not exists public.org_release_types (
+  institution_slug text primary key,
+  types text[] not null check (cardinality(types) > 0 and array_ndims(types) = 1)
+);
+
+alter table public.org_release_types enable row level security;
+revoke all on public.org_release_types from public, anon, authenticated;
+grant select, insert, update on public.org_release_types to authenticated;
+
+drop policy if exists org_release_types_read on public.org_release_types;
+create policy org_release_types_read on public.org_release_types
+  for select to authenticated
+  using (public.is_org_member(institution_slug, auth.uid()));
+
+drop policy if exists org_release_types_owner on public.org_release_types;
+create policy org_release_types_owner on public.org_release_types
+  for all to authenticated
+  using (public.org_role(institution_slug, auth.uid()) = 'owner')
+  with check (
+    public.org_role(institution_slug, auth.uid()) = 'owner'
+    and types <@ array(
+      select name from public.platform_release_types
+      where lower(name) not in ('other', 'all types')
+    )
+  );

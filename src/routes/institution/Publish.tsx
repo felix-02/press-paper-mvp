@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
+  PenSquare,
   Send,
   FileText,
   Image as ImageIcon,
@@ -39,13 +40,7 @@ import {
   type FileGroup,
 } from "@/lib/releaseAssets";
 import { CategoryField, FieldLabel, PublishFiles } from "./PublishFields";
-
-const TYPES = [
-  "Announcement",
-  "Publication",
-  "Consultation",
-  "Statistics & Research",
-];
+import { useReleaseTypes } from "@/lib/useReleaseTypes";
 
 export function Publish() {
   const navigate = useNavigate();
@@ -68,7 +63,9 @@ export function Publish() {
   const [heading, setHeading] = useState("");
   const [subheading, setSubheading] = useState("");
   const [body, setBody] = useState("");
-  const [type, setType] = useState("Announcement");
+  const { types: availableTypes, loading: loadingTypes } = useReleaseTypes(org.slug);
+  const [selectedType, setType] = useState<string | null>(null);
+  const type = selectedType ?? availableTypes[0];
   const [customType, setCustomType] = useState(false);
   const [scene, setScene] = useState("none");
   const [categories, setCategories] = useState<string[]>([]);
@@ -89,26 +86,6 @@ export function Publish() {
   const busy = busyStatus !== null;
   const [reviewing, setReviewing] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState("");
-  const [dbTypes, setDbTypes] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    void supabase
-      .from("platform_release_types")
-      .select("name")
-      .order("created_at")
-      .then(({ data }) => {
-        if (active)
-          setDbTypes(
-            ((data as { name: string }[] | null) ?? []).map((r) => r.name)
-          );
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  const availableTypes = dbTypes.length > 0 ? dbTypes : TYPES;
   const otherType = customType || !availableTypes.includes(type);
 
   const fileError = (description: string) =>
@@ -176,7 +153,7 @@ export function Publish() {
     heading,
     subheading,
     body,
-    type,
+    selectedType,
     scene,
     categories,
     files,
@@ -197,7 +174,7 @@ export function Publish() {
       setHeading("");
       setSubheading("");
       setBody("");
-      setType("Announcement");
+      setType(null);
       setCustomType(false);
       setScene("none");
       setCategories([]);
@@ -211,7 +188,7 @@ export function Publish() {
       setLoadingRelease(false);
       setLoadError(null);
       setSavedSnapshot(
-        JSON.stringify(["", "", "", "Announcement", "none", [], []])
+        JSON.stringify(["", "", "", null, "none", [], []])
       );
       return;
     }
@@ -508,7 +485,7 @@ export function Publish() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [reviewing, busy]);
 
-  if (!profileReady || org.loading || loadingRelease) {
+  if (!profileReady || org.loading || loadingTypes || loadingRelease) {
     return (
       <AppShell kind="institution" maxWidth={760}>
         <div
@@ -624,15 +601,8 @@ export function Publish() {
   }
 
   return (
-    <AppShell kind="institution" maxWidth={1180}>
-      <PageHeader
-        title={editingId ? "Edit release" : "Publish"}
-        subtitle={
-          editingId
-            ? "Update this release, review it, then save or publish when ready."
-            : "Create and publish an official release to the public."
-        }
-      />
+    <AppShell kind="institution">
+      <PageHeader title={editingId ? "Edit Release" : "Publish"} icon={PenSquare} />
 
       {!org.verified && (
         <div
@@ -769,11 +739,11 @@ export function Publish() {
 
           <div className="pp-publish-fields">
             <section>
-              <FieldLabel hint="Required">Release type</FieldLabel>
+              <FieldLabel hint="Required">Release Type</FieldLabel>
               <div
                 className="pp-publish-types"
                 role="group"
-                aria-label="Release type"
+                aria-label="Release Type"
               >
                 {availableTypes.map((item) => (
                   <button
@@ -852,8 +822,8 @@ export function Publish() {
               {!org.verified
                 ? "Approval required"
                 : originalPublishedAt
-                ? "Review & republish"
-                : "Review & publish"}
+                ? "Review & Republish"
+                : "Review & Publish"}
             </button>
             <button
               type="button"
@@ -875,8 +845,8 @@ export function Publish() {
               {busyStatus === "Draft"
                 ? "Saving…"
                 : originalPublishedAt
-                ? "Unpublish to draft"
-                : "Save as draft"}
+                ? "Unpublish to Draft"
+                : "Save as Draft"}
             </button>
           </div>
         </fieldset>
@@ -932,7 +902,7 @@ export function Publish() {
               scene={scene}
               style={{ marginBottom: 12 }}
             />
-            <TypeBadge type={type.trim() || "Release type"} />
+            <TypeBadge type={type.trim() || "Release Type"} />
             <h3
               style={{
                 fontSize: 17,

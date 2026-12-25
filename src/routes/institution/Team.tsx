@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Users, UserPlus, ShieldCheck, Check, X, Copy, Clock, Crown, AlertCircle } from "lucide-react";
+import { UserCog, UserPlus, ShieldCheck, Check, X, Copy, Clock, Crown, AlertCircle } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/Panels";
+import { Avatar } from "@/components/brand/Avatar";
 import { AppShell } from "@/components/shells/AppShell";
 import { ORG_ROLE_LABEL as ROLE_LABEL, useOrg, type OrgRole } from "@/lib/useOrg";
 import { useAppStore } from "@/store/useAppStore";
@@ -8,10 +10,10 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { InlineSpinner } from "@/components/primitives/Bits";
 
 const ROLE_DESC: Record<OrgRole, string> = {
-  owner: "Full access, approves members",
-  admin: "Manage team & publish",
-  editor: "Create & publish releases",
-  viewer: "Analytics and read-only access",
+  owner: "Full Access, Approves Members",
+  admin: "Manage Team & Publish",
+  editor: "Create & Publish Releases",
+  viewer: "Analytics and Read-Only Access",
 };
 
 function RoleBadge({ role }: { role: OrgRole }) {
@@ -36,12 +38,6 @@ function RoleBadge({ role }: { role: OrgRole }) {
   );
 }
 
-function initials(name: string | null, email: string) {
-  const base = name?.trim() || email;
-  const parts = base.split(/[\s@.]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || base[0]?.toUpperCase() || "?";
-}
-
 export function InstitutionTeam() {
   usePageTitle("Team");
   const org = useOrg();
@@ -62,7 +58,7 @@ export function InstitutionTeam() {
 
   if (!org.available) {
     return (
-      <AppShell kind="institution" maxWidth={760}>
+      <AppShell kind="institution">
         <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Team management needs a live institution account.</div>
       </AppShell>
     );
@@ -106,16 +102,8 @@ export function InstitutionTeam() {
   };
 
   return (
-    <AppShell kind="institution" maxWidth={760}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
-        <span style={{ width: 44, height: 44, borderRadius: 12, background: "var(--surface-2)", display: "grid", placeItems: "center" }}>
-          <Users size={22} color="var(--text-secondary)" />
-        </span>
-        <h1 style={{ fontSize: 25, fontWeight: 700, letterSpacing: "0" }}>Team</h1>
-      </div>
-      <p style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 22 }}>
-        Manage who can act on behalf of your organisation.
-      </p>
+    <AppShell kind="institution">
+      <PageHeader title="Team" icon={UserCog} />
 
       {org.error && (
         <div className="pp-card" role="alert" style={{ padding: 14, marginBottom: 18, display: "flex", alignItems: "center", gap: 10, borderColor: "rgba(77, 77, 77, 0.35)" }}>
@@ -140,44 +128,15 @@ export function InstitutionTeam() {
         </div>
       )}
 
-      {/* Owner-only: pending approvals */}
-      {org.can.approve && org.pendingMembers.length > 0 && (
-        <section className="pp-card" style={{ padding: 20, marginBottom: 18 }}>
-          <h2 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 4, display: "flex", alignItems: "center", gap: 8 }}>
-            <ShieldCheck size={17} color="var(--blue)" /> Pending approvals
-          </h2>
-          <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 14 }}>
-            Only you, as owner, can approve members. Approve someone you recognise; decline anyone you don't.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {org.pendingMembers.map((m, index) => (
-              <div key={m.user_id} className="pp-team-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: index === 0 ? "none" : "1px solid var(--border)" }}>
-                <Disc text={initials(m.full_name, m.email)} />
-                <div className="pp-team-identity" style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600 }}>{m.full_name || m.email}</div>
-                  <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{m.email} · invited as {ROLE_LABEL[m.role]}</div>
-                </div>
-                <button type="button" onClick={() => void runAction(`approve:${m.user_id}`, () => org.approve(m.user_id), "Member approved")} disabled={actionKey !== null} aria-busy={actionKey === `approve:${m.user_id}`} className="pp-btn pp-btn-primary" style={{ padding: "6px 12px", fontSize: 13 }}>
-                  {actionKey === `approve:${m.user_id}` ? <InlineSpinner /> : <Check size={14} />} {actionKey === `approve:${m.user_id}` ? "Approving…" : "Approve"}
-                </button>
-                <button type="button" onClick={() => void runAction(`decline:${m.user_id}`, () => org.decline(m.user_id), "Member declined")} disabled={actionKey !== null} aria-busy={actionKey === `decline:${m.user_id}`} className="pp-btn pp-btn-outline" style={{ padding: "6px 12px", fontSize: 13 }}>
-                  {actionKey === `decline:${m.user_id}` ? <InlineSpinner /> : <X size={14} />} {actionKey === `decline:${m.user_id}` ? "Declining…" : "Decline"}
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Invite (owner/admin) */}
       {org.can.invite && (
         <section id="invite-member" ref={inviteSection} tabIndex={-1} aria-labelledby="invite-member-title" className="pp-card" style={{ padding: 20, marginBottom: 18, scrollMarginTop: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
             <h2 id="invite-member-title" style={{ fontSize: 15.5, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
-              <UserPlus size={17} /> Invite a teammate
+              <UserPlus size={17} /> Invite a Teammate
             </h2>
             <span style={{ fontSize: 12.5, color: org.seatsLeft === 0 ? "var(--amber)" : "var(--text-muted)" }}>
-              {org.seatsLeft} of {org.seatLimit} seats left
+              {org.seatsLeft} of {org.seatLimit} Seats Left
             </span>
           </div>
           {org.seatsLeft === 0 ? (
@@ -189,25 +148,26 @@ export function InstitutionTeam() {
               <input
                 className="pp-input"
                 type="email"
-                placeholder="name@organisation.gov"
+                aria-label="Work email address"
+                placeholder="Enter their work email address"
                 value={email}
                 maxLength={320}
                 onChange={(e) => setEmail(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !sending && void sendInvite()}
-                style={{ flex: 1, minWidth: 220 }}
+                style={{ flex: "1 1 240px", minWidth: 0 }}
               />
-              <select className="pp-input" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)} style={{ width: 130 }}>
+              <select className="pp-input" aria-label="Invite role" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)} style={{ width: 130 }}>
                 <option value="admin">Publisher</option>
                 <option value="editor">Editor</option>
                 <option value="viewer">Analyst</option>
               </select>
               <button type="button" onClick={sendInvite} disabled={sending} aria-busy={sending} className="pp-btn pp-btn-primary" style={{ opacity: sending ? 0.7 : 1 }}>
-                {sending ? <><InlineSpinner /> Creating…</> : "Create invite"}
+                {sending ? <><InlineSpinner /> Creating…</> : "Create Invite"}
               </button>
             </div>
           )}
           <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 10 }}>
-            The invite is locked to this email address — it can't be used by anyone else. After they sign up and accept, you'll approve them above.
+            This invite works only for this email address. Once they accept, {org.can.approve ? "approve them under Members." : "the owner can approve them under Members."}
           </p>
           {lastLink && (
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, padding: "9px 12px", background: "var(--surface-2)", borderRadius: "var(--r-md)" }}>
@@ -234,7 +194,7 @@ export function InstitutionTeam() {
 
           {org.invites.length > 0 && (
             <div style={{ marginTop: 16 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-muted)", marginBottom: 8 }}>Pending invites</div>
+              <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-muted)", marginBottom: 8 }}>Pending Invites</div>
               {org.invites.map((inv, index) => (
                 <div key={inv.id} className="pp-team-row" style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: index === 0 ? "none" : "1px solid var(--border)" }}>
                   <Clock size={15} color="var(--text-muted)" />
@@ -252,17 +212,44 @@ export function InstitutionTeam() {
 
       {/* Members */}
       <section className="pp-card" style={{ padding: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
           <h2 style={{ fontSize: 15.5, fontWeight: 700 }}>Members ({org.activeMembers.length})</h2>
-          <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{org.seatsUsed} of {org.seatLimit} seats used</span>
+          <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{org.seatsUsed} of {org.seatLimit} Seats Used</span>
         </div>
+        {org.can.approve && org.pendingMembers.length > 0 && (
+          <div style={{ marginBottom: 18 }}>
+            <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 4, display: "flex", alignItems: "center", gap: 8 }}>
+              <ShieldCheck size={17} color="var(--blue)" /> Pending Approvals
+            </h3>
+            <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 14 }}>
+              Only you, as owner, can approve members. Approve people you recognise and decline anyone you don't.
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {org.pendingMembers.map((m, index) => (
+                <div key={m.user_id} className="pp-team-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: index === 0 ? "none" : "1px solid var(--border)" }}>
+                  <Avatar name={m.full_name || m.email} src={m.avatar_url} size={38} />
+                  <div className="pp-team-identity" style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{m.full_name || m.email}</div>
+                    <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{m.email} · invited as {ROLE_LABEL[m.role]}</div>
+                  </div>
+                  <button type="button" onClick={() => void runAction(`approve:${m.user_id}`, () => org.approve(m.user_id), "Member approved")} disabled={actionKey !== null} aria-busy={actionKey === `approve:${m.user_id}`} className="pp-btn pp-btn-primary" style={{ padding: "6px 12px", fontSize: 13 }}>
+                    {actionKey === `approve:${m.user_id}` ? <InlineSpinner /> : <Check size={14} />} {actionKey === `approve:${m.user_id}` ? "Approving…" : "Approve"}
+                  </button>
+                  <button type="button" onClick={() => void runAction(`decline:${m.user_id}`, () => org.decline(m.user_id), "Member declined")} disabled={actionKey !== null} aria-busy={actionKey === `decline:${m.user_id}`} className="pp-btn pp-btn-outline" style={{ padding: "6px 12px", fontSize: 13 }}>
+                    {actionKey === `decline:${m.user_id}` ? <InlineSpinner /> : <X size={14} />} {actionKey === `decline:${m.user_id}` ? "Declining…" : "Decline"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div style={{ display: "flex", flexDirection: "column" }}>
           {org.activeMembers.map((m, index) => {
             const isOwner = m.role === "owner";
             const canEditRole = org.can.approve && !isOwner; // owner-only role management
             return (
               <div key={m.user_id} className="pp-team-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 0", borderTop: index === 0 ? "none" : "1px solid var(--border)" }}>
-                <Disc text={initials(m.full_name, m.email)} />
+                <Avatar name={m.full_name || m.email} src={isOwner ? org.avatarUrl || m.avatar_url : m.avatar_url} size={38} />
                 <div className="pp-team-identity" style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 600 }}>{m.full_name || m.email}</div>
                   <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{m.email} · {ROLE_DESC[m.role]}</div>
@@ -302,13 +289,5 @@ export function InstitutionTeam() {
         </div>
       </section>
     </AppShell>
-  );
-}
-
-function Disc({ text }: { text: string }) {
-  return (
-    <span style={{ width: 38, height: 38, borderRadius: 999, background: "linear-gradient(135deg,#6f6f6f,#606060)", color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
-      {text}
-    </span>
   );
 }

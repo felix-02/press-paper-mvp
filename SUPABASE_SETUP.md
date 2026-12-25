@@ -2,7 +2,7 @@
 
 ## 1. Apply the schema
 
-For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0025` in order.
+For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0026` in order.
 
 For an existing project, apply only the individual files after its current migration version, in order. If an institute sees `permission denied for function valid_release_extras`, run [0025_release_extras_permissions.sql](./supabase/migrations/0025_release_extras_permissions.sql) by itself in the Supabase SQL Editor.
 
@@ -17,6 +17,7 @@ For an existing project, apply only the individual files after its current migra
 - [0023_org_verification_details.sql](./supabase/migrations/0023_org_verification_details.sql) lets active team members read their organisation's verified domain and approval date.
 - [0024_lock_org_category.sql](./supabase/migrations/0024_lock_org_category.sql) locks the organisation category after initial setup.
 - [0025_release_extras_permissions.sql](./supabase/migrations/0025_release_extras_permissions.sql) lets signed-in publishers execute the release files and categories validator when saving a post.
+- [0026_org_release_types.sql](./supabase/migrations/0026_org_release_types.sql) saves the owner's selection of release types for the whole team. Existing releases keep their types.
 
 Before applying `0015` to established data, reconcile duplicate active owners:
 

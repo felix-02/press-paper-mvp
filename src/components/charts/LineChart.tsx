@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 function smoothPath(points: [number, number][]): string {
   if (points.length < 2) return "";
@@ -76,22 +76,31 @@ export function LineChart({
   formatY?: (n: number) => string;
   showDots?: boolean;
 }) {
-  const W = 760;
+  const chart = useRef<SVGSVGElement>(null);
+  const [W, setWidth] = useState(760);
+  useEffect(() => {
+    if (!chart.current) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(200, Math.floor(entry.contentRect.width))));
+    observer.observe(chart.current);
+    return () => observer.disconnect();
+  }, []);
   const H = height;
   const padL = 42;
-  const padR = 12;
+  const padR = 16;
   const padT = 12;
   const padB = 26;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  const x = (i: number, len: number) => padL + (i / (len - 1)) * plotW;
+  const x = (i: number, len: number) => padL + (len > 1 ? i / (len - 1) : 0.5) * plotW;
   const y = (v: number) => padT + plotH - (v / yMax) * plotH;
 
+  const labelIndices = xLabels.flatMap((label, i) => label ? [i] : []);
+  const step = Math.max(1, Math.ceil(labelIndices.length * (xLabels.length > 30 ? 32 : 22) / plotW));
   const ticks = Array.from({ length: yTicks + 1 }, (_, i) => (yMax / yTicks) * i);
 
   return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart" style={{ display: "block" }}>
+    <svg ref={chart} width="100%" height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart" style={{ display: "block" }}>
       {/* y grid + labels */}
       {ticks.map((t, i) => (
         <g key={i}>
@@ -102,7 +111,7 @@ export function LineChart({
         </g>
       ))}
       {/* x labels */}
-      {xLabels.map((label, i) => (
+      {labelIndices.filter((_, index) => (labelIndices.length - 1 - index) % step === 0).map((i) => (
         <text
           key={i}
           x={x(i, xLabels.length)}
@@ -111,7 +120,7 @@ export function LineChart({
           fontSize="10.5"
           fill="var(--text-faint)"
         >
-          {label}
+          {xLabels[i]}
         </text>
       ))}
       {/* series */}
@@ -120,7 +129,7 @@ export function LineChart({
         return (
           <g key={si}>
             <path d={smoothPath(pts)} fill="none" stroke={s.color} strokeWidth="2" strokeLinecap="round" />
-            {(showDots || s.dots) &&
+            {(showDots || s.dots || pts.length === 1) &&
               pts.map(([px, py], i) => <circle key={i} cx={px} cy={py} r="2.4" fill={s.color} />)}
           </g>
         );

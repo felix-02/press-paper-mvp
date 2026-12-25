@@ -13,7 +13,7 @@ export interface InstitutionStats {
   totalViews: number;
   totalComments: number;
   followers: number;
-  viewSeries: number[];
+  viewSeries: { day: string; views: number }[];
   rangeViews: number;
   error: string | null;
 }
@@ -69,7 +69,7 @@ export function useInstitutionStats(days = 30): InstitutionStats {
       }
       const list = ((rel.data as ReleaseRow[] | null) ?? []);
       const seriesRows = (series.data as { day: string; views: number | string }[] | null) ?? [];
-      const seriesNums = seriesRows.map((r) => Number(r.views) || 0);
+      const viewSeries = seriesRows.map(({ day, views }) => ({ day, views: Number(views) || 0 }));
       setStats({
         loaded: true,
         live: true,
@@ -81,8 +81,8 @@ export function useInstitutionStats(days = 30): InstitutionStats {
         totalViews: list.reduce((a, r) => a + (r.views ?? 0), 0),
         totalComments: list.reduce((a, r) => a + (r.comments_count ?? 0), 0),
         followers: (stat.data as { followers_count: number } | null)?.followers_count ?? 0,
-        viewSeries: seriesNums,
-        rangeViews: seriesNums.reduce((a, n) => a + n, 0),
+        viewSeries,
+        rangeViews: viewSeries.reduce((a, row) => a + row.views, 0),
         error: null,
       });
     });

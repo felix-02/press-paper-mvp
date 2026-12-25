@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, ExternalLink, Globe, Info, Lock, MapPin, Pencil, Tag, Upload, UserPlus } from "lucide-react";
+import { ArrowRight, Building2, ExternalLink, Globe, Info, Lock, MapPin, Pencil, Tag, Upload, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/shells/AppShell";
-import { Panel } from "@/components/dashboard/Panels";
+import { ReleaseTypesCard } from "./ReleaseTypesCard";
+import { PageHeader, Panel } from "@/components/dashboard/Panels";
 import { InstitutionMark } from "@/components/brand/InstitutionMark";
 import { Avatar } from "@/components/brand/Avatar";
 import { InlineSpinner, Verified } from "@/components/primitives/Bits";
@@ -22,12 +23,6 @@ const DETAIL_FIELDS = [
 ] as const;
 
 type EditableOrganisationDetails = Record<(typeof DETAIL_FIELDS)[number]["key"], string>;
-
-const VERIFICATION_BENEFITS = [
-  "Publish official releases to the public",
-  "Show the verified badge on your profile and on every release",
-  "Reach people through smart alerts based on what matters to them",
-];
 
 interface VerificationDetails {
   verification_domain?: string | null;
@@ -61,14 +56,10 @@ function Verification({ status, since, domain }: { status: string; since?: strin
     nextReview.setUTCFullYear(nextReview.getUTCFullYear() + 1);
     if (nextReview.getUTCMonth() !== month) nextReview.setUTCDate(0);
   }
-  const inviteBenefit = domain
-    ? `Invite team members who use an @${domain} email address`
-    : "Invite team members who use an official organisation email address";
   const statusLabel = verified ? "Verified" : status === "rejected" ? "Not approved" : "Pending review";
   return (
     <Panel
       title="Verification"
-      style={{ gridArea: "verification" }}
       action={
         <span className="pp-org-profile-status" data-status={status}>
           {verified && <Verified size={13} label="" />}
@@ -77,23 +68,13 @@ function Verification({ status, since, domain }: { status: string; since?: strin
       }
     >
       {verified ? (
-        <>
-          <DetailRows className="pp-org-profile-metadata" rows={[
-            ["Verified Since", verifiedSince],
-            ["Verified Domain", domain],
-            ["Next Review", nextReview && <time dateTime={nextReview.toISOString().slice(0, 10)} title="One year after verification">
-              {verificationDateFormat.format(nextReview)}
-            </time>],
-          ]} />
-          <div className="pp-org-profile-benefits">
-            <h3>What verification allows</h3>
-            <ul>
-              {[...VERIFICATION_BENEFITS, inviteBenefit].map((label) => (
-                <li key={label}><Check size={14} aria-hidden="true" />{label}</li>
-              ))}
-            </ul>
-          </div>
-        </>
+        <DetailRows className="pp-org-profile-metadata" rows={[
+          ["Verified Since", verifiedSince],
+          ["Verified Domain", domain],
+          ["Next Review", nextReview && <time dateTime={nextReview.toISOString().slice(0, 10)} title="One year after verification">
+            {verificationDateFormat.format(nextReview)}
+          </time>],
+        ]} />
       ) : (
         <p className="pp-org-profile-note">
           {status === "rejected"
@@ -105,11 +86,11 @@ function Verification({ status, since, domain }: { status: string; since?: strin
         <Info size={14} aria-hidden="true" />
         <span>
           {verified
-            ? "Changes to your organisation name, category or domain are reviewed by Presspaper before they appear publicly. Your badge stays active during the review"
+            ? "Changes to your organisation name, category or domain are reviewed by Presspaper before they appear publicly. Your badge stays active during the review."
             : "Presspaper reviews requests to change your organisation name or verified domain."}
         </span>
       </div>
-      <Link to="/contact" className="pp-link-muted pp-org-profile-request">
+      <Link to="/inst/contact" className="pp-link-muted pp-org-profile-request">
         Request a Change <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </Panel>
@@ -117,7 +98,7 @@ function Verification({ status, since, domain }: { status: string; since?: strin
 }
 
 export function Profile() {
-  usePageTitle("Organisation profile");
+  usePageTitle("Profile");
   const pushToast = useAppStore((s) => s.pushToast);
   const { user, profile, profileReady, profileError, refreshProfile } = useAuth();
   const org = useOrg();
@@ -237,7 +218,7 @@ export function Profile() {
   if (!profileReady || profileError || !profile) {
     const unavailable = profileReady && (profileError || !profile);
     return (
-      <AppShell kind="institution" maxWidth={1180}>
+      <AppShell kind="institution">
         <div className="pp-card pp-org-profile-empty" role={unavailable ? "alert" : "status"}>
           {unavailable ? profileError ?? "Organisation profile data is unavailable." : "Loading organisation profile…"}
         </div>
@@ -258,19 +239,13 @@ export function Profile() {
     value && <span className="pp-org-profile-verified-name">{value}{verifiedChip}</span>,
   ]);
   return (
-    <AppShell kind="institution" maxWidth={1180}>
+    <AppShell kind="institution">
       <div className="pp-org-profile">
-        <header className="pp-org-profile-heading">
-          <div>
-            <h1>Organisation Profile</h1>
-            <p>Manage how your organisation appears to the public.</p>
-          </div>
-          {slug && verified && (
-            <Link to={`/institution/${encodeURIComponent(slug)}`} target="_blank" rel="noopener noreferrer" className="pp-link-muted">
-              View Public Profile <ExternalLink size={14} aria-hidden="true" />
-            </Link>
-          )}
-        </header>
+        <PageHeader title="Profile" icon={Building2} actions={slug && verified && (
+          <Link to={`/institution/${encodeURIComponent(slug)}`} target="_blank" rel="noopener noreferrer" className="pp-link-muted">
+            View Public Profile <ExternalLink size={14} aria-hidden="true" />
+          </Link>
+        )} />
 
         <section className="pp-card pp-org-profile-summary" aria-label="Organisation identity">
           <InstitutionMark institution={institution} size={86} shape="square" />
@@ -368,7 +343,10 @@ export function Profile() {
             )}
           </Panel>
 
-          <Verification status={status} since={verification?.verified_at} domain={verification?.verification_domain} />
+          <div className="pp-org-profile-side">
+            <Verification status={status} since={verification?.verified_at} domain={verification?.verification_domain} />
+            <ReleaseTypesCard key={slug} slug={slug} canEdit={canEditProfile} />
+          </div>
 
           <Panel
             title="Authorised People"
@@ -412,9 +390,9 @@ export function Profile() {
 
           <Panel title="Workspace Access" style={{ gridArea: "access" }}>
             <DetailRows className="pp-org-profile-metadata" rows={[
-              ["Your role", workspaceStatus ?? (role ? ORG_ROLE_LABEL[role] : "No active role")],
-              ["Active members", workspaceStatus ?? String(org.activeMembers.length)],
-              ["Pending invitations", workspaceStatus ?? (org.can.invite ? String(org.invites.length) : "—")],
+              ["Your Role", workspaceStatus ?? (role ? ORG_ROLE_LABEL[role] : "No active role")],
+              ["Active Members", workspaceStatus ?? String(org.activeMembers.length)],
+              ["Pending Invitations", workspaceStatus ?? (org.can.invite ? String(org.invites.length) : "—")],
             ]} />
           </Panel>
         </div>

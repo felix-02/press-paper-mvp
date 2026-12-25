@@ -7,15 +7,18 @@ import {
   ChevronDown,
   LifeBuoy,
   LogOut,
+  Mail,
   Moon,
   Search,
   Settings as SettingsIcon,
   Sun,
+  SunMoon,
   UserRound,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { InstitutionMark } from "@/components/brand/InstitutionMark";
+import { AppearanceOptions } from "@/components/common/AppearanceOptions";
 import { Avatar } from "@/components/brand/Avatar";
 import { MediaThumb } from "@/components/dashboard/ReleaseBits";
 import { Verified } from "@/components/primitives/Bits";
@@ -381,20 +384,22 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
         >
           {searchOpen ? <X size={17} /> : <Search size={17} />}
         </button>
-        <button
-          type="button"
-          className="pp-shell-icon-btn pp-theme-shortcut"
-          aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-          title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-          onClick={() => {
-            toggleTheme();
-            setSearchOpen(false);
-            setNotifOpen(false);
-            setAccountOpen(false);
-          }}
-        >
-          {resolvedTheme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
+        {kind === "individual" && (
+          <button
+            type="button"
+            className="pp-shell-icon-btn pp-theme-shortcut"
+            aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
+            title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
+            onClick={() => {
+              toggleTheme();
+              setSearchOpen(false);
+              setNotifOpen(false);
+              setAccountOpen(false);
+            }}
+          >
+            {resolvedTheme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+        )}
 
         <div className="pp-notification-anchor">
           <button
@@ -446,7 +451,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
               <div className="pp-divided-list" style={{ maxHeight: "min(420px, calc(100dvh - var(--topbar-h) - 80px))", overflowY: "auto" }}>
                 {notifications.length === 0 ? (
                   <div style={{ padding: "28px 16px", textAlign: "center", color: "var(--text-muted)", fontSize: 13.5 }}>
-                    You're all caught up. Follow institutions to get notified of new releases.
+                    {kind === "institution" ? "No New Notifications" : "You're all caught up. Follow institutions to get notified of new releases."}
                   </div>
                 ) : (
                   notifications.map((n) => {
@@ -535,16 +540,18 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
 
           {accountOpen && (
             <div id="pp-account-menu" className="pp-account-menu pp-popover pp-rise" role="region" aria-label="Account options">
-              <div className="pp-account-menu-header">
-                <strong>{kind === "institution" ? orgName : personName}</strong>
-                <span>{user?.email ?? (kind === "institution" ? "Institution account" : "Individual account")}</span>
-              </div>
+              {kind === "individual" && (
+                <div className="pp-account-menu-header">
+                  <strong>{personName}</strong>
+                  <span>{user?.email ?? "Individual account"}</span>
+                </div>
+              )}
 
               {kind === "institution" ? (
                 <>
                   <Link to="/inst/profile" className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
                     <Building2 size={16} />
-                    <span>Organisation profile</span>
+                    <span>Profile</span>
                   </Link>
                   <Link to="/inst/settings" className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
                     <SettingsIcon size={16} />
@@ -562,16 +569,32 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                 </Link>
               )}
 
-              <Link to="/help" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
-                <LifeBuoy size={16} />
-                <span>Help Centre</span>
-              </Link>
+              {kind === "institution" ? (
+                <>
+                  <Link to="/inst/contact" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
+                    <Mail size={16} />
+                    <span>Contact Us</span>
+                  </Link>
+                  <div className="pp-account-menu-row">
+                    <SunMoon size={16} aria-hidden="true" />
+                    <span>Appearance</span>
+                    <AppearanceOptions compact />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Link to="/help" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
+                    <LifeBuoy size={16} />
+                    <span>Help Centre</span>
+                  </Link>
 
-              <button type="button" className="pp-account-menu-row" onClick={toggleTheme}>
-                {resolvedTheme === "dark" ? <Moon size={16} /> : <Sun size={16} />}
-                <span>Appearance</span>
-                <small>{resolvedTheme === "dark" ? "Dark" : "Light"}</small>
-              </button>
+                  <button type="button" className="pp-account-menu-row" onClick={toggleTheme}>
+                    {resolvedTheme === "dark" ? <Moon size={16} /> : <Sun size={16} />}
+                    <span>Appearance</span>
+                    <small>{resolvedTheme === "dark" ? "Dark" : "Light"}</small>
+                  </button>
+                </>
+              )}
 
               <div className="pp-account-menu-divider" />
               <button
@@ -581,7 +604,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                 onClick={() => void logout()}
               >
                 <LogOut size={16} />
-                <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+                <span>{signingOut ? "Signing out…" : kind === "institution" ? "Sign Out" : "Sign out"}</span>
               </button>
             </div>
           )}

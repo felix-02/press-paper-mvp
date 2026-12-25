@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { ChevronDown, LifeBuoy, Mail, ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/shells/AppShell";
 import { useAuth } from "@/auth/AuthProvider";
@@ -84,6 +84,8 @@ export function Help() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const kind = useReaderShellKind();
+
+  if (kind === "institution") return <Navigate to="/inst/contact" replace />;
 
   const content = (
     <>

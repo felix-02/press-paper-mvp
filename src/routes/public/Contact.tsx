@@ -1,11 +1,11 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ArrowRight, Check, Clock, Lock, Mail, Send, ShieldCheck } from "lucide-react";
 import { PrelaunchFooter, PrelaunchHeader } from "@/components/landing/PrelaunchChrome";
+import { sendContactMessage, type ContactMessage } from "@/lib/contact";
 import { useTheme } from "@/lib/useTheme";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type ContactStatus = "idle" | "loading" | "success" | "error";
-type ContactFormState = { name: string; email: string; subject: string; message: string; company: string };
 
 const INFO = [
   { icon: Mail, title: "Email Us", body: "info@presspaper.ai" },
@@ -18,12 +18,12 @@ function messageFrom(error: unknown): string {
 }
 
 function ContactForm() {
-  const [form, setForm] = useState<ContactFormState>({ name: "", email: "", subject: "", message: "", company: "" });
+  const [form, setForm] = useState<ContactMessage>({ name: "", email: "", subject: "", message: "", company: "" });
   const [agree, setAgree] = useState(false);
   const [status, setStatus] = useState<ContactStatus>("idle");
   const [error, setError] = useState("");
 
-  const update = (key: keyof ContactFormState) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const update = (key: keyof ContactMessage) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((current) => ({ ...current, [key]: event.target.value }));
     if (status === "error") setStatus("idle");
   };
@@ -44,13 +44,7 @@ function ContactForm() {
     setStatus("loading");
     setError("");
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(data.error || "Something went wrong.");
+      await sendContactMessage(form);
       setStatus("success");
     } catch (caught) {
       fail(messageFrom(caught));

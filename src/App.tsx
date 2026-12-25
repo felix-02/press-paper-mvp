@@ -30,6 +30,7 @@ import { Releases } from "@/routes/institution/Releases";
 import { Analytics } from "@/routes/institution/Analytics";
 import { Audience } from "@/routes/institution/Audience";
 import { Profile as InstitutionProfile } from "@/routes/institution/Profile";
+import { InstitutionContact } from "@/routes/institution/Contact";
 import { InstitutionSettings } from "@/routes/institution/Settings";
 import { InstitutionOnboarding } from "@/routes/institution/Onboarding";
 import { InstitutionTeam } from "@/routes/institution/Team";
@@ -148,6 +149,7 @@ export default function App() {
           <Route path="/inst/analytics" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Analytics /></ActiveInstitutionRoute></ProtectedRoute>} />
           <Route path="/inst/audience" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Audience /></ActiveInstitutionRoute></ProtectedRoute>} />
           <Route path="/inst/profile" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionProfile /></ActiveInstitutionRoute></ProtectedRoute>} />
+          <Route path="/inst/contact" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionContact /></ActiveInstitutionRoute></ProtectedRoute>} />
           <Route path="/inst/settings" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionSettings /></ActiveInstitutionRoute></ProtectedRoute>} />
           <Route path="/inst/team" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute teamScreen><InstitutionTeam /></ActiveInstitutionRoute></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute admin><PlatformAdmin /></ProtectedRoute>} />

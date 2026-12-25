@@ -1,94 +1,26 @@
-import { Link, useSearchParams } from "react-router-dom";
-import { Eye, MessageSquare, Plus, ShieldAlert, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { LayoutDashboard, Eye, MessageSquare, Plus, ShieldAlert, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/shells/AppShell";
 import { PageHeader, Panel, MetricCard, BarRow, type Metric } from "@/components/dashboard/Panels";
 import { MetricCardSkeleton, Skeleton } from "@/components/primitives/Skeleton";
 import { StatusPill, MediaThumb } from "@/components/dashboard/ReleaseBits";
 import { TypeBadge } from "@/components/release/ReleaseTypeBadge";
-import { LineChart } from "@/components/charts/LineChart";
+import { PerformanceOverview, usePerformanceRange } from "@/components/dashboard/PerformanceOverview";
 import { rowToRelease, formatCount } from "@/lib/releaseMap";
 import { useInstitutionStats } from "@/lib/useInstitutionStats";
 import { useOrg } from "@/lib/useOrg";
-import { useAuth } from "@/auth/AuthProvider";
 import { usePageTitle } from "@/lib/usePageTitle";
 import type { Release } from "@/types";
 
-/** The six analytics time ranges (label → number of days). */
-export const RANGES: [string, number][] = [
-  ["Today", 1],
-  ["3D", 3],
-  ["7D", 7],
-  ["1M", 30],
-  ["6M", 180],
-  ["12M", 365],
-];
-export const RANGE_LABEL: Record<number, string> = {
-  1: "today",
-  3: "last 3 days",
-  7: "last 7 days",
-  30: "last 30 days",
-  180: "last 6 months",
-  365: "last 12 months",
-};
-
-function rangeFromSearchParam(value: string | null, fallback: number): number {
-  const days = Number(value);
-  return RANGES.some(([, d]) => d === days) ? days : fallback;
-}
-
-function RangeTabs({ days, onChange }: { days: number; onChange: (d: number) => void }) {
-  return (
-    <div style={{ display: "flex", gap: 4, background: "var(--surface-2)", borderRadius: "var(--r-sm)", padding: 3 }}>
-      {RANGES.map(([label, d]) => (
-        <button
-          key={label}
-          type="button"
-          onClick={() => onChange(d)}
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            padding: "5px 11px",
-            borderRadius: 6,
-            background: days === d ? "var(--surface-3)" : "transparent",
-            color: days === d ? "var(--text)" : "var(--text-muted)",
-          }}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Legend({ items }: { items: [string, string][] }) {
-  return (
-    <div style={{ display: "flex", gap: 18, marginTop: 12 }}>
-      {items.map(([label, color]) => (
-        <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--text-secondary)" }}>
-          <span style={{ width: 10, height: 3, borderRadius: 2, background: color }} />
-          {label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 export function Dashboard() {
   usePageTitle("Dashboard");
-  const { profile } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const days = rangeFromSearchParam(params.get("range"), 30);
-  const setDays = (nextDays: number) => {
-    const p = new URLSearchParams(params);
-    p.set("range", String(nextDays));
-    setParams(p);
-  };
-  const stats = useInstitutionStats(days);
+  const range = usePerformanceRange(30);
+  const stats = useInstitutionStats(range.days);
   const org = useOrg();
   if (stats.error) {
     return (
       <AppShell kind="institution">
-        <PageHeader title="Dashboard" subtitle={profile?.institution_name ? `${profile.institution_name} publishing overview.` : "Your publishing overview."} />
+        <PageHeader title="Dashboard" icon={LayoutDashboard} />
         <div className="pp-card" role="alert" style={{ padding: 30, textAlign: "center", color: "var(--text-secondary)" }}>{stats.error} Refresh the page to try again.</div>
       </AppShell>
     );
@@ -97,7 +29,7 @@ export function Dashboard() {
   if (!stats.loaded) {
     return (
       <AppShell kind="institution">
-        <PageHeader title="Dashboard" subtitle={profile?.institution_name ? `${profile.institution_name} publishing overview.` : "Your publishing overview."} />
+        <PageHeader title="Dashboard" icon={LayoutDashboard} />
         <div role="status" aria-label="Loading organisation data">
           <div className="pp-metrics-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14, marginBottom: 18 }}>
             {[0, 1, 2, 3, 4].map((i) => (
@@ -121,24 +53,12 @@ export function Dashboard() {
     );
   }
 
-  const realSeries = stats.viewSeries;
-  const dayLabels = realSeries.map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (realSeries.length - 1 - i));
-    return d.toLocaleDateString("en-GB", { day: "numeric", month: realSeries.length > 60 ? "short" : undefined });
-  });
-  const hasRealSeries = realSeries.length > 0 && realSeries.some((n) => n > 0);
-  const chartSeries = [{ data: realSeries.length ? realSeries : [0], color: "var(--series-1)" }];
-  const chartXLabels = dayLabels.length ? dayLabels : [""];
-  const chartYMax = Math.max(10, Math.ceil(Math.max(...realSeries, 0) * 1.25));
-  const chartLegend: [string, string][] = [[`Views (${RANGE_LABEL[days] ?? "range"})`, "var(--series-1)"]];
-
   const metrics: Metric[] = [
-    { label: "Total views", value: formatCount(stats.totalViews), delta: "all time", positive: true, color: "var(--series-1)" },
-    { label: "Followers", value: formatCount(stats.followers), delta: "all time", positive: true, color: "var(--series-2)" },
-    { label: "Releases", value: String(stats.releaseCount), delta: `${stats.publishedCount} published`, positive: true, color: "var(--series-3)" },
-    { label: "Comments", value: formatCount(stats.totalComments), delta: "all time", positive: true, color: "var(--series-4)" },
-    { label: "Drafts", value: String(stats.draftCount), delta: stats.scheduledCount ? `${stats.scheduledCount} scheduled` : "none scheduled", positive: true, color: "var(--series-5)" },
+    { label: "Total Views", value: formatCount(stats.totalViews), delta: "All Time", positive: true, color: "var(--series-1)" },
+    { label: "Followers", value: formatCount(stats.followers), delta: "All Time", positive: true, color: "var(--series-2)" },
+    { label: "Releases", value: String(stats.releaseCount), delta: `${stats.publishedCount} Published`, positive: true, color: "var(--series-3)" },
+    { label: "Comments", value: formatCount(stats.totalComments), delta: "All Time", positive: true, color: "var(--series-4)" },
+    { label: "Drafts", value: String(stats.draftCount), delta: stats.scheduledCount ? `${stats.scheduledCount} Scheduled` : "None Scheduled", positive: true, color: "var(--series-5)" },
   ];
 
   const recent: Release[] = stats.releases.slice(0, 4).map(rowToRelease);
@@ -187,15 +107,15 @@ export function Dashboard() {
       )}
       <PageHeader
         title="Dashboard"
-        subtitle={`Welcome back — here's how ${profile?.institution_name || "your organisation"} is performing.`}
+        icon={LayoutDashboard}
         actions={
           <>
             <span style={{ fontSize: 13, color: "var(--text-muted)", alignSelf: "center" }}>
-              {(RANGE_LABEL[days] ?? "").replace(/^./, (c) => c.toUpperCase())}
+              {range.label}
             </span>
             {org.can.publish && (
               <Link to="/inst/publish" className="pp-btn pp-btn-primary">
-                <Plus size={16} /> New release
+                <Plus size={16} /> New Release
               </Link>
             )}
           </>
@@ -213,30 +133,9 @@ export function Dashboard() {
       <div className="pp-responsive-grid" style={{ display: "grid", gridTemplateColumns: "1.62fr 1fr", gap: 18, alignItems: "start" }}>
         {/* left */}
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <Panel title="Performance overview" action={<RangeTabs days={days} onChange={setDays} />}>
-            {!hasRealSeries ? (
-              <div style={{ height: 236, display: "grid", placeItems: "center", textAlign: "center", color: "var(--text-muted)" }}>
-                <div>
-                  <Eye size={26} style={{ opacity: 0.4, marginBottom: 8 }} />
-                  <div style={{ fontSize: 13.5 }}>No view data yet for {RANGE_LABEL[days]}.</div>
-                  <div style={{ fontSize: 12.5, marginTop: 2 }}>Views appear here once people read your published releases.</div>
-                </div>
-              </div>
-            ) : (
-              <>
-                <LineChart
-                  series={chartSeries}
-                  xLabels={chartXLabels}
-                  yMax={chartYMax}
-                  height={236}
-                  formatY={(n) => `${Math.round(n)}`}
-                />
-                <Legend items={chartLegend} />
-              </>
-            )}
-          </Panel>
+          <PerformanceOverview series={stats.viewSeries} range={range} height={236} />
 
-          <Panel title="Recent releases" action={<Link to="/inst/releases" className="pp-link-muted">View all <ChevronRight size={14} /></Link>}>
+          <Panel title="Recent Releases" action={<Link to="/inst/releases" className="pp-link-muted">View All <ChevronRight size={14} /></Link>}>
             {recent.length === 0 ? (
               <div style={{ fontSize: 13.5, color: "var(--text-muted)", padding: "8px 0" }}>
                 No releases yet — head to Publish to create your first.
@@ -247,7 +146,7 @@ export function Dashboard() {
                   <div key={r.id} style={{ display: "flex", gap: 13, alignItems: "center" }}>
                     <MediaThumb release={r} w={68} h={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
+                      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 5 }}>
                         <TypeBadge type={r.type} />
                         <StatusPill status={r.status} />
                       </div>
@@ -273,7 +172,7 @@ export function Dashboard() {
 
         {/* right */}
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <Panel title="Top performing">
+          <Panel title="Top Performing">
             {topReleases.length === 0 ? (
               <div style={{ fontSize: 13.5, color: "var(--text-muted)", padding: "8px 0" }}>
                 Once you publish, your best releases appear here.
@@ -299,7 +198,7 @@ export function Dashboard() {
             )}
           </Panel>
 
-          <Panel title="Releases by status">
+          <Panel title="Releases by Status">
             <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
               {statusData.map((s) => (
                 <BarRow key={s.name} label={s.name} value={String(s.count)} pct={Math.round((s.count / statusMax) * 100)} color="var(--series-3)" />
@@ -307,7 +206,7 @@ export function Dashboard() {
             </div>
           </Panel>
 
-          <Panel title="Content by topic">
+          <Panel title="Content by Topic">
             {topicData.length === 0 ? (
               <div style={{ fontSize: 13.5, color: "var(--text-muted)", padding: "8px 0" }}>No releases yet.</div>
             ) : (

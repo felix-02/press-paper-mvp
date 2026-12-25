@@ -405,7 +405,7 @@ export function PublishFiles({
         <div className="pp-publish-file-actions">
           <UploadButton
             group="media"
-            label="Add photos or videos"
+            label="Add Photos or Videos"
             onAdd={(items) => onAdd("media", items)}
             disabled={media.length >= fileGroups.media.limit}
           />
@@ -441,7 +441,7 @@ export function PublishFiles({
         <div className="pp-publish-file-actions">
           <UploadButton
             group="audio"
-            label="Upload audio"
+            label="Upload Audio"
             onAdd={(items) => onAdd("audio", items)}
             disabled={recording || audio.length >= fileGroups.audio.limit}
           />
@@ -460,7 +460,7 @@ export function PublishFiles({
         <div className="pp-publish-file-actions">
           <UploadButton
             group="documents"
-            label="Add documents"
+            label="Add Documents"
             onAdd={(items) => onAdd("documents", items)}
             disabled={documents.length >= fileGroups.documents.limit}
           />
