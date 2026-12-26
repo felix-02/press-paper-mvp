@@ -11,7 +11,7 @@ function downloadUrl(src: string, name: string): string {
   return src.startsWith("blob:") ? src : `${src}&download=${encodeURIComponent(name)}`;
 }
 
-function GalleryVideo({ src, name }: { src: string; name: string }) {
+function GalleryVideo({ src, name, reader }: { src: string; name: string; reader: boolean }) {
   const text = usePostText();
   const [failed, setFailed] = useState(false);
   if (failed) return <div className="pp-release-gallery-empty">
@@ -19,7 +19,7 @@ function GalleryVideo({ src, name }: { src: string; name: string }) {
     <span>{text("This video cannot play in this browser.")}</span>
     <a className="pp-btn pp-btn-outline" href={downloadUrl(src, name)} download={name}><Download size={14} /> {text("Download video")}</a>
   </div>;
-  return <video src={src} aria-label={name} controls playsInline preload="metadata" onError={() => setFailed(true)} />;
+  return <video src={reader ? src + "#t=0.001" : src} aria-label={name} controls playsInline preload="metadata" onError={() => setFailed(true)} />;
 }
 
 export function useReleaseFileUrls(files: readonly EditableAsset[] = []): FileUrls {
@@ -75,10 +75,11 @@ export function ReleaseThumbnail({ files = [], scene, radius = 8 }: {
   );
 }
 
-export function ReleaseGallery({ files, urls, scene, style }: {
+export function ReleaseGallery({ files, urls, scene, style, reader = false }: {
   files: readonly EditableAsset[];
   urls: FileUrls;
   scene: string;
+  reader?: boolean;
   style?: CSSProperties;
 }) {
   const text = usePostText();
@@ -95,7 +96,7 @@ export function ReleaseGallery({ files, urls, scene, style }: {
       <div className="pp-release-gallery-frame">
         {file ? (
           src ? file.kind === "video"
-            ? <GalleryVideo key={src} src={src} name={file.name} />
+            ? <GalleryVideo key={src} src={src} name={file.name} reader={reader} />
             : <img src={src} alt={file.alt ? text(file.alt) : file.name} loading="lazy" />
             : <div className="pp-release-gallery-empty"><Film size={22} />{file.name}</div>
         ) : <MediaTile scene={scene} radius={12} />}
@@ -103,11 +104,11 @@ export function ReleaseGallery({ files, urls, scene, style }: {
           <>
             <button type="button" className="pp-gallery-prev" onClick={() => step(-1)} aria-label={text("Previous media")}><ChevronLeft size={16} /></button>
             <button type="button" className="pp-gallery-next" onClick={() => step(1)} aria-label={text("Next media")}><ChevronRight size={16} /></button>
-            <span className="pp-gallery-count" role="status">{index + 1} / {media.length}</span>
+            <span className="pp-gallery-count" role="status">{index + 1}{reader ? "/" : " / "}{media.length}</span>
           </>
         )}
       </div>
-      {media.length > 1 && (
+      {!reader && media.length > 1 && (
         <div className="pp-gallery-dots">
           {media.map((item, position) => <button key={item.path} type="button" aria-label={text("Show media {count}", { count: position + 1 })} aria-pressed={index === position} onClick={() => setSelected(item.path)} />)}
         </div>

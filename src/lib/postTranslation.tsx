@@ -120,7 +120,7 @@ async function translatePost(language: string, sources: string[], signal: AbortS
   return { error: null, values };
 }
 
-export function usePostTranslation(language: string, content: readonly string[], onError: (message: string) => void) {
+export function usePostTranslation(language: string, content: readonly string[], onError: (message: string) => void, includeControls = true) {
   const [additional, setAdditional] = useState<string[]>([]);
   const [dictionaries, setDictionaries] = useState(() => new Map<string, Map<string, string>>());
   const [pendingLanguage, setPendingLanguage] = useState<string | null>(null);
@@ -131,7 +131,7 @@ export function usePostTranslation(language: string, content: readonly string[],
       return next.length === previous.length ? previous : next;
     });
   }, []);
-  const sources = useMemo(() => [...new Set([...content, ...POST_LABELS, ...additional].filter(value => value.trim()))], [content, additional]);
+  const sources = useMemo(() => [...new Set([...content, ...(includeControls ? POST_LABELS : []), ...additional].filter(value => value.trim()))], [content, additional, includeControls]);
   const dictionary = dictionaries.get(language);
 
   useEffect(() => () => current.current?.abort(), [language]);

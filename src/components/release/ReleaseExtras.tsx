@@ -140,6 +140,7 @@ export function ReactionBar({ releaseId }: { releaseId: string }) {
     setBusyKey(null);
     if (result.error) {
       setMine(previous);
+      setCounts(counts);
       pushToast({ title: text("Couldn't save your reaction"), variant: "error" });
     }
   };
@@ -157,6 +158,7 @@ export function ReactionBar({ releaseId }: { releaseId: string }) {
             disabled={busyKey !== null}
             aria-busy={busyKey === key}
             title={text(label)}
+            aria-label={text(label)}
             aria-pressed={isMine}
             style={{
               display: "inline-flex",

@@ -1,3 +1,4 @@
+import { DetailRows } from "@/components/common/DetailRows";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Building2, ExternalLink, Globe, Info, Lock, MapPin, Pencil, Tag, Upload, UserPlus } from "lucide-react";
@@ -32,19 +33,6 @@ interface VerificationDetails {
 const verificationDateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
-
-function DetailRows({ rows, className }: { rows: [string, ReactNode][]; className: string }) {
-  return (
-    <dl className={className}>
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value || "—"}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function Verification({ status, since, domain }: { status: string; since?: string | null; domain?: string | null }) {
   const verified = status === "verified";

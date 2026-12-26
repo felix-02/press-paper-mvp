@@ -14,6 +14,7 @@ const lockOrgCategorySql = readFileSync(new URL("../supabase/migrations/0024_loc
 const releaseExtrasPermissionsSql = readFileSync(new URL("../supabase/migrations/0025_release_extras_permissions.sql", import.meta.url), "utf8");
 const orgReleaseTypesSql = readFileSync(new URL("../supabase/migrations/0026_org_release_types.sql", import.meta.url), "utf8");
 const customOrgReleaseTypesSql = readFileSync(new URL("../supabase/migrations/0027_custom_org_release_types.sql", import.meta.url), "utf8");
+const readerWorkspaceSql = readFileSync(new URL("../supabase/migrations/0028_reader_workspace.sql", import.meta.url), "utf8");
 const aggregate = readFileSync(new URL("../presspaper_all_migrations.sql", import.meta.url), "utf8");
 
 describe("security migration", () => {
@@ -55,7 +56,8 @@ describe("security migration", () => {
     expect(aggregate).toContain(lockOrgCategorySql);
     expect(aggregate).toContain(releaseExtrasPermissionsSql);
     expect(aggregate).toContain(orgReleaseTypesSql);
-    expect(aggregate.endsWith(customOrgReleaseTypesSql)).toBe(true);
+    expect(aggregate).toContain(customOrgReleaseTypesSql);
+    expect(aggregate.endsWith(readerWorkspaceSql)).toBe(true);
   });
 });
 

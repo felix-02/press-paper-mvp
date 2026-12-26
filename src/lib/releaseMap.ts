@@ -81,6 +81,7 @@ export function rowToRelease(row: ReleaseRow): Release {
     heading: row.heading,
     subheading: row.subheading ?? "",
     time: relativeTime(stamp),
+    createdAt: Date.parse(stamp),
     publishedDate: row.status === "Published" ? dateLabel(stamp) : row.status,
     publishedTime: timeLabel(row.published_at),
     scene: row.scene as MediaScene,

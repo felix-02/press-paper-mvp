@@ -23,7 +23,8 @@ interface AppState {
   // live-session binding
   userId: string | null;
   setUserId: (id: string | null) => void;
-  hydrate: (data: { saved: string[]; followed: string[] }) => void;
+  libraryStatus: "loading" | "error" | "ready";
+  hydrate: (data: { saved: string[]; followed: string[]; loading?: boolean; failed?: boolean }) => void;
 
   // saved + followed
   savedIds: Set<string>;
@@ -66,6 +67,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   reset: () =>
     set({
       userId: null,
+      libraryStatus: "loading",
       savedIds: initialSaved(),
       followedSlugs: initialFollowed(),
       watchlists: [],
@@ -75,8 +77,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   userId: null,
   setUserId: (id) => set({ userId: id }),
-  hydrate: ({ saved, followed }) =>
-    set({ savedIds: new Set(saved), followedSlugs: new Set(followed) }),
+  libraryStatus: "loading",
+  hydrate: ({ saved, followed, loading, failed }) =>
+    set({ libraryStatus: loading ? "loading" : failed ? "error" : "ready", savedIds: new Set(saved), followedSlugs: new Set(followed) }),
 
   savedIds: initialSaved(),
   toggleSaved: (id) => {

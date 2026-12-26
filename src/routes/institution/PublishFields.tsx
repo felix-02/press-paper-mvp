@@ -1,3 +1,4 @@
+import { useCategories } from "@/lib/useCategories";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
@@ -39,6 +40,7 @@ export function CategoryField({
   categories: string[];
   onChange: (categories: string[]) => void;
 }) {
+  const choices = useCategories();
   const [draft, setDraft] = useState("");
   const add = () => {
     const category = draft.trim().replace(/\s+/g, " ");
@@ -91,16 +93,7 @@ export function CategoryField({
           }}
         />
         <datalist id="publish-category-suggestions">
-          {[
-            "Economy",
-            "Education",
-            "Energy",
-            "Environment",
-            "Government",
-            "Health",
-            "Infrastructure",
-            "Technology",
-          ].map((category) => (
+          {choices.map((category) => (
             <option value={category} key={category} />
           ))}
         </datalist>

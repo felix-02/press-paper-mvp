@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isSupabaseConfigured, supabase, type ReleaseRow } from "@/lib/supabase";
-import { rowToRelease } from "@/lib/releaseMap";
+import { published, readerRelease } from "@/lib/reader";
 import type { Release } from "@/types";
 
 const INITIAL_POLL_DELAY_MS = 1_000;
@@ -13,7 +13,7 @@ function releaseTimestamp(release: Release): number {
 
 function realtimeRelease(row: ReleaseRow): Release {
   return {
-    ...rowToRelease(row),
+    ...readerRelease(row),
     createdAt: Date.parse(row.published_at ?? row.created_at) || Date.now(),
   };
 }
@@ -101,7 +101,7 @@ export function useRealtimeReleases({
 
     const addRows = (rows: ReleaseRow[]) => {
       if (!active || rows.length === 0) return;
-      const candidates = rows.map(realtimeRelease);
+      const candidates = rows.filter(published).map(realtimeRelease);
       replaceBuffer(
         mergeUnseenReleases(bufferedRef.current, candidates, visibleIdsRef.current)
       );
@@ -115,7 +115,9 @@ export function useRealtimeReleases({
           .from("release_details")
           .select("*")
           .eq("status", "Published")
-          .order("published_at", { ascending: false })
+          .eq("moderation_status", "active")
+          .eq("institution_verified", true)
+          .order("published_at", { ascending: false }).order("id")
           .limit(100);
         if (active && !error && data) {
           addRows((data as ReleaseRow[]).filter((row) => {

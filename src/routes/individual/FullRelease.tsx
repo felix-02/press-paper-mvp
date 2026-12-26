@@ -1,3 +1,9 @@
+import { Back, Loading, Retry } from "@/components/reader/UI";
+import { Byline, Metrics, Save, Tags } from "@/components/release/ReleaseCard";
+import { WatchlistButton } from "@/components/reader/Watchlists";
+import { Follow } from "@/components/reader/Institutions";
+import { ReaderFiles } from "@/components/reader/ReaderFiles";
+import { AskCard, useAssistant } from "@/components/reader/Assistant";
 import { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -167,6 +173,7 @@ export function FullRelease() {
 
   const current = lookup.id === id ? lookup : { id, status: "loading" as const };
   if (current.status === "loading") {
+    if (shellKind === "individual") return <AppShell kind="individual"><Loading /></AppShell>;
     return (
       <AppShell kind={shellKind} maxWidth={1080}>
         <div style={{ minHeight: "60vh", display: "grid", placeItems: "center" }} role="status" aria-label="Loading release">
@@ -176,6 +183,7 @@ export function FullRelease() {
     );
   }
   if (current.status === "error") {
+    if (shellKind === "individual") return <AppShell kind="individual"><Retry retry={() => setRetryKey(n => n+1)} /></AppShell>;
     return (
       <ReaderMessage
         kind={shellKind}
@@ -254,19 +262,26 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
 
   // AI is server-generated from the database release. The only fallback is the
   // publisher-authored subheading; no client-side summary copy is invented.
-  const ai = useAiSummary(release, release.subheading.trim(), authoredText || release.subheading);
-  const postSources = useMemo(() => [
+  const helper = useAssistant();
+  const legacy = useAiSummary(release, release.subheading.trim(), authoredText || release.subheading, shellKind === "institution");
+  const points = helper?.summaries[release.id];
+  const ai = shellKind === "institution" ? legacy : {
+    summary: points?.join("\n") || release.subheading.trim(), isAi: !!points?.length, loading: false
+  };
+  const postSources = useMemo(() => shellKind === "individual"
+    ? [release.heading, release.subheading, plainBody, ai.summary, ...richSources]
+    : [
     release.heading, release.subheading, release.type, release.time, plainBody, ai.summary,
     ...release.tags, ...richSources,
     ...(release.extras?.files.flatMap(file => [
       file.alt ?? "", file.transcript ?? "", file.kind === "audio" || file.kind === "document" ? formatAsset(file) : "",
     ]) ?? []),
-  ], [release, ai.summary, plainBody, richSources]);
+  ], [release, ai.summary, plainBody, richSources, shellKind]);
   const translationFailed = useCallback((description: string) => {
     pushToast({ title: "Couldn't translate", description, variant: "error" });
     setLang("English");
   }, [pushToast]);
-  const { text, addTexts, translating, translated } = usePostTranslation(lang, postSources, translationFailed);
+  const { text, addTexts, translating, translated } = usePostTranslation(lang, postSources, translationFailed, shellKind === "institution");
   const loadingTranslation = translating && !translated;
   const title = text(release.heading);
   const subtitle = text(release.subheading);
@@ -316,6 +331,54 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
     if (typeof historyIndex === "number" && historyIndex > 0) navigate(-1);
     else navigate(shellKind === "institution" ? "/inst" : "/home");
   };
+
+  if (shellKind === "individual") {
+    const metrics = { ...release, views: eng.views.toLocaleString(), comments: commentsLabel };
+    return <AppShell kind="individual">
+      <Back />
+      <div className="rd-post-layout pp-post-reader">
+        <article className="rd-post pp-card">
+          <div className="rd-post-top">
+            <div className="rd-between"><Byline release={release} /><Follow slug={i.slug} /></div>
+            <Tags release={release} linked />
+            <div lang={postLanguageCode(lang)} dir="auto">
+              <h1>{title}</h1>{subtitle && <p>{subtitle}</p>}
+            </div>
+            <ReleaseGallery files={releaseFiles} urls={fileUrls} scene="none" reader />
+            <div className="rd-post-actions pp-release-action-bar">
+              <Save id={release.id} /><WatchlistButton release={release.id} />
+              <ShareMenu url={shareUrl} title={title} reader />
+              <button className="pp-btn pp-btn-outline" onClick={downloadRelease}><Download size={15} />Download</button>
+              <button className="pp-btn pp-btn-outline" onClick={() => window.print()}><Printer size={15} />Print</button>
+              <Metrics release={metrics} />
+            </div>
+          </div>
+          <div className="rd-post-body">
+            {(hasRichBody || plainBody) && <section id="overview"><h2>Overview</h2>
+              <div lang={postLanguageCode(lang)} dir="auto">{hasRichBody ?
+                <div className="pp-prose" dangerouslySetInnerHTML={{ __html: displayedBody }} /> :
+                <p style={{whiteSpace:"pre-wrap"}}>{text(plainBody)}</p>}</div>
+            </section>}
+            <ReaderFiles files={releaseFiles} urls={fileUrls} />
+            <ReactionBar releaseId={release.id} />
+            <section id="comments"><h2>Comments</h2>
+              <CommentThread releaseId={release.id} onCommentPosted={() => setCommentDelta(n => n+1)} />
+            </section>
+          </div>
+        </article>
+        <aside className="rd-post-rail">
+          {summary && <section className="pp-card"><h2><Sparkles size={17} />{ai.isAi ? "AI Summary" : "Summary"}</h2>
+            <div dir="auto" lang={postLanguageCode(lang)}>{ai.isAi ?
+              <ul>{summary.split("\n").map((point,n) => <li key={n}>{point}</li>)}</ul> : summary}</div>
+          </section>}
+          <AskCard release={release} />
+          <section className="pp-card"><h2><Languages size={18} />Translate</h2>
+            <LanguageMenu reader value={lang} onChange={setLang} busy={loadingTranslation} />
+          </section>
+        </aside>
+      </div>
+    </AppShell>;
+  }
 
   return (
     <AppShell kind={shellKind} maxWidth={1180}>

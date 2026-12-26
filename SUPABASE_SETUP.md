@@ -2,7 +2,7 @@
 
 ## 1. Apply the schema
 
-For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0027` in order.
+For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0028` in order.
 
 For an existing project, apply only the individual files after its current migration version, in order. If an institute sees `permission denied for function valid_release_extras`, run [0025_release_extras_permissions.sql](./supabase/migrations/0025_release_extras_permissions.sql) by itself in the Supabase SQL Editor.
 
@@ -19,6 +19,7 @@ For an existing project, apply only the individual files after its current migra
 - [0025_release_extras_permissions.sql](./supabase/migrations/0025_release_extras_permissions.sql) lets signed-in publishers execute the release files and categories validator when saving a post.
 - [0026_org_release_types.sql](./supabase/migrations/0026_org_release_types.sql) saves the owner's selection of release types for the whole team. Existing releases keep their types.
 - [0027_custom_org_release_types.sql](./supabase/migrations/0027_custom_org_release_types.sql) lets owners add, pause and remove release types for their organisation. Apply it after `0026` before deploying the updated Profile editor. It preserves existing selections and release labels.
+- [0028_reader_workspace.sql](./supabase/migrations/0028_reader_workspace.sql) adds private reader preferences, a shared category list, directory and watchlist queries, and optional Ask AI preparation and quota storage. Apply it after `0027` and before deploying the reader interface. Existing accounts keep their names, releases, watchlists and history. See the [reader checklist](./READER_GUIDE_COVERAGE.md) for the service settings.
 
 Before applying `0015` to established data, reconcile duplicate active owners:
 

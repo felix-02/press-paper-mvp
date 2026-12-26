@@ -107,12 +107,12 @@
 /* Workspaces and auth pages share theme tokens. Marketing pages define their
    own light and dark palette below. */
 .pp-app-shell[data-theme="dark"],
-.pp-auth-page[data-theme="dark"] {
+:is(.pp-auth-page,.rd-window)[data-theme="dark"] {
   color-scheme: dark;
 }
 
 .pp-app-shell[data-theme="light"],
-.pp-auth-page[data-theme="light"] {
+:is(.pp-auth-page,.rd-window)[data-theme="light"] {
   color-scheme: light;
   --bg: #f5f5f5;
   --bg-elevated: #eeeeee;
@@ -405,7 +405,7 @@ select:-webkit-autofill {
   font-size: 13.5px;
 }
 
-.pp-app-shell[data-kind="institution"][data-theme="light"] {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"])[data-theme="light"] {
   --shadow-sm: 0 1px 3px rgb(0 0 0 / 4%);
   --shadow-md: 0 2px 6px rgb(0 0 0 / 6%);
   --shadow-lg: 0 4px 24px rgb(0 0 0 / 12%);
@@ -420,60 +420,60 @@ select:-webkit-autofill {
   --series-5: #999;
 }
 
-.pp-app-shell[data-kind="institution"] .pp-app-main {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-app-main {
   background: var(--bg-elevated);
 }
 
-.pp-app-shell[data-kind="institution"] .pp-topbar {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-topbar {
   box-shadow: 0 1px 5px rgb(0 0 0 / 10%);
 }
 
-.pp-app-shell[data-kind="institution"] .pp-sidebar-shell {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-sidebar-shell {
   box-shadow: none;
 }
 
 @media (min-width: 1025px) {
-  .pp-app-shell[data-kind="institution"] .pp-topbar-brand {
+  .pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-topbar-brand {
     width: var(--sidebar-w);
     border-right: 1px solid var(--border);
   }
 }
 
-.pp-app-shell[data-kind="institution"] .pp-account-menu {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-account-menu {
   width: min(276px, calc(100vw - 24px));
   top: calc(100% + 12px);
   padding: 8px 12px;
   border-color: var(--border);
 }
 
-.pp-app-shell[data-kind="institution"] .pp-account-menu-row {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-account-menu-row {
   min-height: 42px;
   font-size: 14.5px;
   padding: 6px 8px;
   gap: 12px;
 }
 
-.pp-app-shell[data-kind="institution"] .pp-account-menu-row:has(.pp-theme-switch):hover {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-account-menu-row:has(.pp-theme-switch):hover {
   background: transparent;
 }
 
-.pp-app-shell[data-kind="institution"] .pp-account-menu-divider {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-account-menu-divider {
   margin: 6px 0;
 }
 
-.pp-app-shell[data-kind="institution"] .pp-notification-title {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-notification-title {
   padding: 15px 20px;
   font-size: 16px;
 }
 
-.pp-app-shell[data-kind="institution"] .pp-notification-empty {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-notification-empty {
   padding: 33px 16px;
   font-size: 14.5px;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
-.pp-app-shell[data-kind="institution"] .pp-notification-anchor > button[aria-expanded="true"] {
+.pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-notification-anchor > button[aria-expanded="true"] {
   box-shadow: 0 0 0 1px var(--text);
 }
 
@@ -647,13 +647,13 @@ select:-webkit-autofill {
 }
 
 .pp-app-shell[data-theme="light"] .pp-btn-primary,
-.pp-auth-page[data-theme="light"] .pp-btn-primary {
+:is(.pp-auth-page,.rd-window)[data-theme="light"] .pp-btn-primary {
   color: #fff;
   background: #181818;
 }
 
 .pp-app-shell[data-theme="light"] .pp-btn-primary:hover,
-.pp-auth-page[data-theme="light"] .pp-btn-primary:hover {
+:is(.pp-auth-page,.rd-window)[data-theme="light"] .pp-btn-primary:hover {
   background: #282828;
 }
 
@@ -1214,7 +1214,7 @@ select:-webkit-autofill {
 }
 
 @media (pointer: coarse) {
-  .pp-app-shell[data-kind="institution"] .pp-account-menu {
+  .pp-app-shell:is([data-kind="institution"], [data-kind="individual"]) .pp-account-menu {
     width: min(300px, calc(100vw - 24px));
   }
 
@@ -2927,8 +2927,8 @@ select:-webkit-autofill {
   background: var(--bg);
 }
 
-.pp-auth-page[data-theme="dark"] { --bg: #000000; }
-.pp-auth-page[data-theme="light"] { --bg: #ffffff; }
+:is(.pp-auth-page,.rd-window)[data-theme="dark"] { --bg: #000000; }
+:is(.pp-auth-page,.rd-window)[data-theme="light"] { --bg: #ffffff; }
 
 .pp-auth-logo {
   position: absolute;

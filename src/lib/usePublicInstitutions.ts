@@ -24,7 +24,7 @@ export function publicInstitutionFromRow(row: PublicInstitutionRow): PublicInsti
   return {
     slug: row.slug,
     name: row.name,
-    category: row.category,
+    category: row.category ?? "",
     verified: row.verified === true,
     color: "#4e4e4e",
     color2: "#353535",
@@ -39,13 +39,14 @@ export function publicInstitutionFromRow(row: PublicInstitutionRow): PublicInsti
 }
 
 /** Verified public institutions loaded exclusively from Postgres. */
-export function usePublicInstitutions() {
+export function usePublicInstitutions(enabled = true) {
   const [institutions, setInstitutions] = useState<PublicInstitution[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
+    if (!enabled) return;
     if (!isSupabaseConfigured || !supabase) {
       setInstitutions([]);
       setLoading(false);
@@ -77,7 +78,7 @@ export function usePublicInstitutions() {
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [retryKey, enabled]);
 
   const refresh = useCallback(() => setRetryKey((value) => value + 1), []);
   return { institutions, loading, error, refresh };

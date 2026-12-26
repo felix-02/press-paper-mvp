@@ -1,11 +1,13 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Route, Navigate, useSearchParams, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEffect } from "react";
 import { ToastHost } from "@/components/primitives/ToastHost";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { ProtectedRoute } from "@/auth/ProtectedRoute";
 import { pageview } from "@/lib/analytics";
 import { Help } from "@/routes/Help";
-import { WatchlistView } from "@/routes/individual/WatchlistView";
+import { ReaderLayout } from "@/components/reader/ReaderSession";
+import { ReaderInstitution } from "@/routes/individual/ReaderInstitution";
+import { WatchlistView, Watchlists } from "@/routes/individual/WatchlistView";
 
 // Public
 import { Landing } from "@/routes/public/Landing";
@@ -17,7 +19,7 @@ import { Contact } from "@/routes/public/Contact";
 
 // Individual
 import { Home } from "@/routes/individual/Home";
-import { Explore } from "@/routes/individual/Explore";
+import { Explore, Directory } from "@/routes/individual/Explore";
 import { Saved } from "@/routes/individual/Saved";
 import { Profile as IndividualProfile } from "@/routes/individual/Profile";
 import { InstitutionPublic } from "@/routes/individual/InstitutionPublic";
@@ -112,56 +114,84 @@ function ActiveInstitutionRoute({ children, teamScreen = false }: { children: Re
   return <>{children}</>;
 }
 
+function Workspace() {
+  return <><RouteTracker /><OnboardingGate /><Outlet /><ToastHost /></>;
+}
+
+function LegacyProfile() {
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const tab = params.get("tab")?.toLowerCase();
+  if (!tab && pathname === "/profile") return <IndividualProfile />;
+  return <Navigate replace to={tab === "saved" ? "/saved" : tab === "following" ? "/profile/following" : "/profile"} />;
+}
+
+function LegacyList() {
+  const { id } = useParams();
+  return <Navigate replace to={"/watchlists/" + id} />;
+}
+
+function ReaderPage({ page }: { page: "contact" | "help" | "institution" }) {
+  const { profile, profileReady } = useAuth();
+  if (!profileReady) return null;
+  const individual = profile?.role === "individual";
+  if (page === "contact") return individual ? <InstitutionContact individual /> : <Contact />;
+  if (page === "help") return individual ? <Navigate replace to="/contact" /> : <Help />;
+  return individual ? <ReaderInstitution /> : <InstitutionPublic />;
+}
+
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<Workspace />}>
+    {/* Public (pure-black marketing + auth) — open */}
+    <Route path="/" element={<Landing />} />
+    <Route path="/signup" element={<SignUp />} />
+    <Route path="/login" element={<Login />} />
+    <Route path="/reset-password" element={<ResetPassword />} />
+    <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+    <Route path="/sources" element={<ExploreSources />} />
+    <Route path="/r/:id" element={<SharedReleaseFallback />} />
+
+    <Route element={<ReaderLayout />}>
+      <Route element={<ProtectedRoute role="individual"><Outlet /></ProtectedRoute>}>
+        <Route path="/home" element={<Home />} />
+        <Route path="/explore" element={<Explore />} />
+        <Route path="/explore/institutions" element={<Directory />} />
+        <Route path="/saved" element={<Saved />} />
+        <Route path="/watchlists" element={<Watchlists />} />
+        <Route path="/watchlists/:id" element={<WatchlistView />} />
+        <Route path="/profile" element={<LegacyProfile />} />
+        <Route path="/profile/following" element={<Directory following />} />
+        <Route path="/settings" element={<InstitutionSettings individual />} />
+        <Route path="/me" element={<LegacyProfile />} />
+        <Route path="/watchlist/:id" element={<LegacyList />} />
+      </Route>
+      <Route path="/institution/:slug" element={<ReaderPage page="institution" />} />
+      <Route path="/help" element={<ReaderPage page="help" />} />
+      <Route path="/contact" element={<ReaderPage page="contact" />} />
+      <Route path="/release/:id" element={<ProtectedRoute><FullRelease /></ProtectedRoute>} />
+    </Route>
+
+    {/* Institution — requires an institution session (LIVE mode) */}
+    <Route path="/inst" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Dashboard /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/publish" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Publish /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/publish/:id" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Publish /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/releases" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Releases /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/analytics" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Analytics /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/audience" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Audience /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/profile" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionProfile /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/contact" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionContact /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/settings" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionSettings /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/team" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute teamScreen><InstitutionTeam /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/admin" element={<ProtectedRoute admin><PlatformAdmin /></ProtectedRoute>} />
+    <Route path="/onboarding" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionOnboarding /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/join/:token" element={<JoinOrg />} />
+    <Route path="/institution-invite/:token" element={<InstitutionInvite />} />
+
+    {/* Anything else returns to the public landing — never a dead end */}
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Route>
+), { future: { v7_relativeSplatPath: true } });
+
 export default function App() {
-  return (
-    <AuthProvider>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <RouteTracker />
-        <OnboardingGate />
-        <Routes>
-          {/* Public (pure-black marketing + auth) — open */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/signup" element={<SignUp />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
-          <Route path="/sources" element={<ExploreSources />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/r/:id" element={<SharedReleaseFallback />} />
-
-          {/* Individual — requires an individual session (LIVE mode) */}
-          <Route path="/home" element={<ProtectedRoute role="individual"><Home /></ProtectedRoute>} />
-          <Route path="/explore" element={<ProtectedRoute role="individual"><Explore /></ProtectedRoute>} />
-          <Route path="/saved" element={<ProtectedRoute role="individual"><Saved /></ProtectedRoute>} />
-          <Route path="/me" element={<ProtectedRoute role="individual"><IndividualProfile /></ProtectedRoute>} />
-
-          {/* Reader pages — any signed-in user */}
-          <Route path="/institution/:slug" element={<InstitutionPublic />} />
-          <Route path="/help" element={<Help />} />
-          <Route path="/watchlist/:id" element={<ProtectedRoute><WatchlistView /></ProtectedRoute>} />
-          <Route path="/release/:id" element={<ProtectedRoute><FullRelease /></ProtectedRoute>} />
-
-          {/* Institution — requires an institution session (LIVE mode) */}
-          <Route path="/inst" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Dashboard /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/publish" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Publish /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/publish/:id" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Publish /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/releases" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Releases /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/analytics" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Analytics /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/audience" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Audience /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/profile" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionProfile /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/contact" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionContact /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/settings" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionSettings /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/inst/team" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute teamScreen><InstitutionTeam /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/admin" element={<ProtectedRoute admin><PlatformAdmin /></ProtectedRoute>} />
-          <Route path="/onboarding" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionOnboarding /></ActiveInstitutionRoute></ProtectedRoute>} />
-          <Route path="/join/:token" element={<JoinOrg />} />
-          <Route path="/institution-invite/:token" element={<InstitutionInvite />} />
-
-          {/* Anything else returns to the public landing — never a dead end */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        <ToastHost />
-      </BrowserRouter>
-    </AuthProvider>
-  );
+  return <AuthProvider><RouterProvider router={router} future={{ v7_startTransition: true }} /></AuthProvider>;
 }

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { collectRows } from "@/lib/reader";
 import { useAppStore } from "@/store/useAppStore";
 import { identifyUser, resetAnalytics, track } from "@/lib/analytics";
 
@@ -117,7 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async (uid: string) => {
     if (!supabase) return;
     const request = ++profileRequest.current;
-    setProfileResult(null);
+    // Refresh the current user's presentation without unmounting the active screen.
+    setProfileResult(previous => previous?.userId === uid ? previous : null);
     const { data, error } = await supabase
       .from("profiles")
       .select(
@@ -187,20 +189,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     let active = true;
     store.setUserId(userId);
-    store.hydrate({ saved: [], followed: [] });
+    store.hydrate({ saved: [], followed: [], loading: true });
     store.setWatchlistData([], {});
+    const db = supabase;
     Promise.all([
-      supabase.from("saved_releases").select("release_id").eq("user_id", userId),
-      supabase.from("follows").select("institution_slug").eq("follower", userId),
+      collectRows<{ release_id: string }>((start,end) => db.from("saved_releases").select("release_id")
+        .eq("user_id", userId).order("created_at").order("release_id").range(start,end)),
+      collectRows<{ institution_slug: string }>((start,end) => db.from("follows").select("institution_slug")
+        .eq("follower", userId).order("created_at").order("institution_slug").range(start,end)),
     ]).then(([s, f]) => {
       if (!active || useAppStore.getState().userId !== userId) return;
-      if (s.error || f.error) {
-        useAppStore.getState().pushToast({ title: "Couldn't load your saved items", description: "Refresh the page to try again.", variant: "error" });
-        return;
-      }
-      const saved = ((s.data as { release_id: string }[] | null) ?? []).map((r) => r.release_id);
-      const followed = ((f.data as { institution_slug: string }[] | null) ?? []).map((r) => r.institution_slug);
-      useAppStore.getState().hydrate({ saved, followed });
+      store.hydrate({ saved: s.map(row => row.release_id), followed: f.map(row => row.institution_slug) });
+    }).catch(() => {
+      if (!active || useAppStore.getState().userId !== userId) return;
+      store.hydrate({ saved: [], followed: [], failed: true });
     });
     return () => {
       active = false;

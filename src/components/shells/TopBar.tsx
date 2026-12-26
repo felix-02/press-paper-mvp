@@ -5,16 +5,20 @@ import {
   BarChart3,
   Building2,
   ChevronDown,
-  LifeBuoy,
+  SunMoon,
   LogOut,
   Mail,
   Moon,
   Search,
   Settings as SettingsIcon,
   Sun,
-  UserRound,
+  User,
   X,
 } from "lucide-react";
+import { ReleaseCard } from "@/components/release/ReleaseCard";
+import { InstitutionRow } from "@/components/reader/Institutions";
+import { useReader } from "@/components/reader/ReaderSession";
+import { ukDate } from "@/lib/reader";
 import { Logo } from "@/components/brand/Logo";
 import { InstitutionMark } from "@/components/brand/InstitutionMark";
 import { AppearanceOptions } from "@/components/common/AppearanceOptions";
@@ -39,7 +43,7 @@ interface LiveInstitutionIdentity {
 export function TopBar({ kind }: { kind: "institution" | "individual" }) {
   const { profile, user, signOut } = useAuth();
   const navigate = useNavigate();
-  const { resolvedTheme, toggle: toggleTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const [identity, setLiveIdentity] = useState<LiveInstitutionIdentity | null>(null);
   const liveIdentity = identity?.slug === profile?.institution_slug ? identity : null;
   const institution: Institution = {
@@ -60,7 +64,9 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const directory = usePublicInstitutions();
+  const reader = useReader();
+  const liveDirectory = usePublicInstitutions(kind === "institution");
+  const directory = !reader ? liveDirectory : { ...liveDirectory, institutions: reader.directory, loading: reader.loading, error: reader.error };
   const results = useSearch(query, directory);
   const notifications = useNotifications();
   const hasSearchResults = results.institutions.length > 0 || results.releases.length > 0;
@@ -152,6 +158,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
   // close menus on outside click / escape
   useEffect(() => {
     function onDoc(e: MouseEvent) {
+      if (kind === "individual" && !(e.target as Element).closest(".pp-notification-anchor")) setNotifOpen(false);
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
         setNotifOpen(false);
@@ -173,7 +180,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [accountOpen, searchOpen]);
+  }, [accountOpen, searchOpen, kind]);
 
   const go = (to: string) => {
     setSearchOpen(false);
@@ -189,7 +196,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
     setAccountOpen(false);
     try {
       await signOut();
-      navigate("/", { replace: true });
+      navigate(kind === "individual" ? "/login" : "/", { replace: true });
     } finally {
       setSigningOut(false);
     }
@@ -251,7 +258,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                   e.currentTarget.blur();
                 }
               }}
-              placeholder="Search institutions, topics or issues…"
+              placeholder={kind === "individual" ? "Search institutions, topics or issues..." : "Search institutions, topics or issues…"}
               style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "var(--text)", fontSize: 13.5 }}
             />
             {query ? (
@@ -313,7 +320,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                       Institutions
                     </div>
                   )}
-                  {results.institutions.map((i) => (
+                  {results.institutions.map((i) => kind === "individual" ? <InstitutionRow key={i.slug} institution={i} /> : (
                     <button
                       key={i.slug}
                       type="button"
@@ -337,7 +344,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                       Releases
                     </div>
                   )}
-                  {results.releases.map((r) => (
+                  {results.releases.map((r) => kind === "individual" ? <ReleaseCard key={r.id} release={r} /> : (
                     <button
                       key={r.id}
                       type="button"
@@ -383,22 +390,6 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
         >
           {searchOpen ? <X size={17} /> : <Search size={17} />}
         </button>
-        {kind === "individual" && (
-          <button
-            type="button"
-            className="pp-shell-icon-btn pp-theme-shortcut"
-            aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-            title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-            onClick={() => {
-              toggleTheme();
-              setSearchOpen(false);
-              setNotifOpen(false);
-              setAccountOpen(false);
-            }}
-          >
-            {resolvedTheme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-        )}
 
         <div className="pp-notification-anchor">
           <button
@@ -450,7 +441,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
               <div className="pp-divided-list" style={{ maxHeight: "min(420px, calc(100dvh - var(--topbar-h) - 80px))", overflowY: "auto" }}>
                 {notifications.length === 0 ? (
                   <div className="pp-notification-empty">
-                    {kind === "institution" ? "No New Notifications" : "You're all caught up. Follow institutions to get notified of new releases."}
+                    No New Notifications
                   </div>
                 ) : (
                   notifications.map((n) => {
@@ -486,10 +477,10 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                         <InstitutionMark institution={i} size={32} />
                         <span style={{ minWidth: 0, flex: 1 }}>
                           <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                            <strong style={{ color: "var(--text)" }}>{i.name}</strong> published a new {n.type.toLowerCase()}
+                            <strong style={{ color: "var(--text)" }}>{i.name}</strong> published a new {kind === "individual" ? "release" : n.type.toLowerCase()}
                           </span>
                           <span style={{ display: "block", fontSize: 13, fontWeight: 600, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n.heading}</span>
-                          <span style={{ display: "block", fontSize: 11.5, color: "var(--text-muted)", marginTop: 3 }}>{n.time}</span>
+                          <span style={{ display: "block", fontSize: 11.5, color: "var(--text-muted)", marginTop: 3 }}>{kind === "individual" ? n.type + " · " + ukDate(n.ts) : n.time}</span>
                         </span>
                         {unread && <span style={{ width: 7, height: 7, borderRadius: 999, background: "var(--blue)", flexShrink: 0, marginTop: 5 }} />}
                       </button>
@@ -526,7 +517,7 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
               </>
             ) : (
               <>
-                <Avatar size={28} name={personName} src={profile?.avatar_url} />
+                <Avatar size={28} initials={personName[0].toUpperCase()} name={personName} src={profile?.avatar_url} />
                 <span style={{ fontSize: 13.5, fontWeight: 500 }}>{personName}</span>
               </>
             )}
@@ -539,61 +530,24 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
 
           {accountOpen && (
             <div id="pp-account-menu" className="pp-account-menu pp-popover pp-rise" role="region" aria-label="Account options">
-              {kind === "individual" && (
-                <div className="pp-account-menu-header">
-                  <strong>{personName}</strong>
-                  <span>{user?.email ?? "Individual account"}</span>
-                </div>
-              )}
 
-              {kind === "institution" ? (
-                <>
-                  <Link to="/inst/profile" className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
-                    <Building2 size={18} />
-                    <span>Profile</span>
-                  </Link>
-                  <Link to="/inst/settings" className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
-                    <SettingsIcon size={18} />
-                    <span>Settings</span>
-                  </Link>
-                  <Link to="/inst/audience" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
-                    <BarChart3 size={16} />
-                    <span>Audience</span>
-                  </Link>
-                </>
-              ) : (
-                <Link to="/me" className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
-                  <UserRound size={16} />
-                  <span>Your profile</span>
-                </Link>
-              )}
-
-              {kind === "institution" ? (
-                <>
-                  <Link to="/inst/contact" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
-                    <Mail size={16} />
-                    <span>Contact Us</span>
-                  </Link>
-                  <div className="pp-account-menu-row">
-                    {resolvedTheme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
-                    <span>Appearance</span>
-                    <AppearanceOptions compact />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Link to="/help" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
-                    <LifeBuoy size={16} />
-                    <span>Help Centre</span>
-                  </Link>
-
-                  <button type="button" className="pp-account-menu-row" onClick={toggleTheme}>
-                    {resolvedTheme === "dark" ? <Moon size={16} /> : <Sun size={16} />}
-                    <span>Appearance</span>
-                    <small>{resolvedTheme === "dark" ? "Dark" : "Light"}</small>
-                  </button>
-                </>
-              )}
+              <Link to={kind === "institution" ? "/inst/profile" : "/profile"} className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
+                {kind === "institution" ? <Building2 size={18} /> : <User size={18} />} Profile
+              </Link>
+              <Link to={kind === "institution" ? "/inst/settings" : "/settings"} className="pp-account-menu-row" onClick={() => setAccountOpen(false)}>
+                <SettingsIcon size={18} /> Settings
+              </Link>
+              {kind === "institution" && <Link to="/inst/audience" className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
+                <BarChart3 size={16} /> Audience
+              </Link>}
+              <Link to={kind === "institution" ? "/inst/contact" : "/contact"} className="pp-account-menu-row pp-compact-menu-link" onClick={() => setAccountOpen(false)}>
+                <Mail size={16} /> Contact Us
+              </Link>
+              <div className="pp-account-menu-row">
+                {kind === "individual" ? <SunMoon size={18} /> : resolvedTheme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
+                <span>Appearance</span>
+                <AppearanceOptions compact />
+              </div>
 
               <div className="pp-account-menu-divider" />
               <button
@@ -602,8 +556,8 @@ export function TopBar({ kind }: { kind: "institution" | "individual" }) {
                 disabled={signingOut}
                 onClick={() => void logout()}
               >
-                <LogOut size={kind === "institution" ? 18 : 16} />
-                <span>{signingOut ? "Signing out…" : kind === "institution" ? "Sign Out" : "Sign out"}</span>
+                <LogOut size={18} />
+                <span>{signingOut ? "Signing out…" : "Sign Out"}</span>
               </button>
             </div>
           )}

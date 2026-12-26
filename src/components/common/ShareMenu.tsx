@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Share2, Check } from "lucide-react";
+import { Share2, Check, Copy } from "lucide-react";
 import { usePostText } from "@/lib/postTranslation";
 
 interface Channel {
@@ -18,7 +18,7 @@ const CHANNELS: Channel[] = [
 ];
 
 /** Share dropdown with real social-share links + copy. */
-export function ShareMenu({ url, title, className }: { url: string; title: string; className?: string }) {
+export function ShareMenu({ url, title, className, reader }: { reader?: boolean; url: string; title: string; className?: string }) {
   const text = usePostText();
   const [open, setOpen] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -41,7 +41,7 @@ export function ShareMenu({ url, title, className }: { url: string; title: strin
       navigator.clipboard.writeText(url).then(
         () => {
           setCopyState("copied");
-          window.setTimeout(() => setCopyState("idle"), 1500);
+          window.setTimeout(() => setCopyState("idle"), 2000);
         },
         () => setCopyState("failed")
       );
@@ -64,13 +64,13 @@ export function ShareMenu({ url, title, className }: { url: string; title: strin
   };
 
   return (
-    <div ref={ref} className="pp-release-menu-anchor" style={{ position: "relative" }}>
+    <div ref={ref} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} className="pp-release-menu-anchor" style={{ position: "relative" }}>
       <button
         type="button"
         className={className ?? "pp-btn pp-btn-outline"}
         onClick={async () => {
           // On mobile, prefer the OS share sheet; otherwise open our menu.
-          if (await nativeShare()) return;
+          if (!reader && await nativeShare()) return;
           setOpen((v) => !v);
         }}
       >
@@ -116,10 +116,10 @@ export function ShareMenu({ url, title, className }: { url: string; title: strin
                 {c.copy && copyState === "copied" ? (
                   <Check size={13} strokeWidth={3} />
                 ) : (
-                  <span style={{ fontSize: 11, fontWeight: 700 }}>{c.label[0]}</span>
+                  c.copy && reader ? <Copy size={13} /> : <span style={{ fontSize: 11, fontWeight: 700 }}>{c.label[0]}</span>
                 )}
               </span>
-              {text(c.copy && copyState === "copied" ? "Copied!" : c.copy && copyState === "failed" ? "Copy failed" : c.label)}
+              {text(c.copy && copyState === "copied" ? reader ? "Link Copied" : "Copied!" : c.copy && copyState === "failed" ? "Copy failed" : reader && c.copy ? "Copy Link" : c.label)}
             </button>
           ))}
         </div>

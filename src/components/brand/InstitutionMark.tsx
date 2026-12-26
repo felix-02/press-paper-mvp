@@ -33,6 +33,7 @@ export function InstitutionMark({
 
   const fallback = (
     <svg
+      className="pp-institution-mark"
       width={size}
       height={size}
       viewBox="0 0 100 100"

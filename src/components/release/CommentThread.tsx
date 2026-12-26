@@ -73,7 +73,7 @@ export function CommentThread({ releaseId, canModerate = false, onCommentPosted 
       <div key={c.id} style={{ display: "flex", gap: 12, marginLeft: depth ? 44 : 0 }}>
         <Avatar name={c.author} src={c.authorId === user?.id ? profile?.avatar_url : c.avatarUrl} size={depth ? 30 : 36} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
             <span style={{ fontSize: 13.5, fontWeight: 600 }}>{c.author === "Reader" ? text("Reader") : c.author}</span>
             <span style={{ fontSize: 12, color: "var(--text-muted)" }}>· {text(c.time)}</span>
           </div>
@@ -86,9 +86,9 @@ export function CommentThread({ releaseId, canModerate = false, onCommentPosted 
                 disabled={removingId !== null}
                 aria-busy={removingId === c.id}
                 title={text(canModerate ? "Remove this comment from your release" : "Delete your comment")}
-                style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, color: "var(--text-muted)" }}
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, order: profile?.role === "individual" ? 1 : 0, fontSize: 12.5, color: "var(--text-muted)" }}
               >
-                {removingId === c.id ? <InlineSpinner size={12} /> : <Trash2 size={12} />} {text(removingId === c.id ? "Removing…" : "Remove")}
+                {removingId === c.id ? <InlineSpinner size={12} /> : profile?.role === "individual" ? null : <Trash2 size={12} />} {text(removingId === c.id ? "Removing…" : "Remove")}
               </button>
             )}
             {depth === 0 && (
@@ -202,7 +202,7 @@ export function CommentThread({ releaseId, canModerate = false, onCommentPosted 
           <span>{text(loadError)}</span>
           <button type="button" className="pp-btn pp-btn-outline" onClick={reload} style={{ padding: "6px 12px", fontSize: 12.5 }}>{text("Try again")}</button>
         </div>
-      ) : tree.length === 0 ? (
+      ) : tree.length === 0 ? profile?.role === "individual" ? null : (
         <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", fontSize: 13.5 }}>
           <MessageSquare size={15} /> {text("Be the first to comment on this release.")}
         </div>

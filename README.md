@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Set the Supabase URL and anon key in `.env`, then apply database migrations through `0027_custom_org_release_types.sql`. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for the full setup and super-admin bootstrap.
+Set the Supabase URL and anon key in `.env`, then apply database migrations through `0028_reader_workspace.sql`. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for the full setup and super-admin bootstrap.
 
 ## Commands
 

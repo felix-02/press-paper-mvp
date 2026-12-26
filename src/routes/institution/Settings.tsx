@@ -9,7 +9,7 @@ import { AppShell } from "@/components/shells/AppShell";
 import { supabase } from "@/lib/supabase";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-export function InstitutionSettings() {
+export function InstitutionSettings({ individual = false }: { individual?: boolean }) {
   usePageTitle("Settings");
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ export function InstitutionSettings() {
     setSigningOut(true);
     try {
       await signOut();
-      navigate("/", { replace: true });
+      navigate(individual ? "/login" : "/", { replace: true });
     } finally {
       setSigningOut(false);
     }
@@ -41,7 +41,7 @@ export function InstitutionSettings() {
   };
 
   return (
-    <AppShell kind="institution">
+    <AppShell kind={individual ? "individual" : "institution"}>
       <PageHeader title="Settings" icon={Settings} />
       <section className="pp-card pp-settings-card">
         <header>
@@ -52,7 +52,7 @@ export function InstitutionSettings() {
         </header>
         <dl className="pp-settings-account">
           <div><dt>Email</dt><dd>{user?.email ?? "Unavailable"}</dd></div>
-          <div><dt>Account Type</dt><dd>Institution</dd></div>
+          <div><dt>Account Type</dt><dd>{individual ? "Individual" : "Institution"}</dd></div>
           <div>
             <dt>Password</dt>
             <dd>

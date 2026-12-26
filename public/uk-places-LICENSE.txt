@@ -1,0 +1,6 @@
+UK place suggestions are derived from GeoNames geographical data.
+Copyright GeoNames contributors, https://www.geonames.org/export/
+Source https://download.geonames.org/export/dump/GB.zip
+Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+This extract filters populated places, retains place identifiers and display
+names, adds the UK country and removes historical entries and duplicate labels.

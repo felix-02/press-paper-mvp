@@ -1,3 +1,4 @@
+import { ukDate } from "./reader";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/auth/AuthProvider";
@@ -25,7 +26,7 @@ export interface CommentNode {
   replies: CommentNode[];
 }
 
-function rowToComment(r: CommentRow, avatarUrl?: string): CommentNode {
+function rowToComment(r: CommentRow, avatarUrl?: string, reader = false): CommentNode {
   return {
     id: r.id,
     parentId: r.parent_id,
@@ -33,7 +34,7 @@ function rowToComment(r: CommentRow, avatarUrl?: string): CommentNode {
     authorId: r.author,
     avatarUrl,
     body: r.body,
-    time: relative(r.created_at),
+    time: reader ? ukDate(r.created_at) : relative(r.created_at),
     replies: [],
   };
 }
@@ -96,7 +97,7 @@ export function useComments(releaseId: string) {
         }
         const byAuthor = new Map(((avatars.data as { author: string; avatar_url: string }[] | null) ?? [])
           .map(({ author, avatar_url }) => [author, avatar_url]));
-        setRows(((data as CommentRow[] | null) ?? []).map((row) => rowToComment(row, byAuthor.get(row.author))));
+        setRows(((data as CommentRow[] | null) ?? []).map((row) => rowToComment(row, byAuthor.get(row.author), profile?.role === "individual")));
         setLoading(false);
       } catch {
         if (!active) return;
@@ -134,7 +135,7 @@ export function useComments(releaseId: string) {
         setPostError("Your comment wasn't posted. Please try again.");
         return false;
       }
-      setRows((current) => [...current, rowToComment(data as CommentRow)]);
+      setRows((current) => [...current, rowToComment(data as CommentRow, undefined, profile?.role === "individual")]);
       track("comment_posted", { releaseId, isReply: !!parentId });
       invalidateEngagement(releaseId);
       setPosting(false);

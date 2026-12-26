@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { BarChart3, Bookmark, Building2, Compass, FileText, Home, LayoutDashboard, PenSquare, UserCog } from "lucide-react";
+import { BarChart3, Bookmark, ListChecks, User, Compass, FileText, Home, LayoutDashboard, PenSquare, UserCog } from "lucide-react";
+import { useReaderScroll } from "@/lib/reader";
 import { TopBar } from "./TopBar";
 import { SidebarInstitution } from "./SidebarInstitution";
 import { SidebarIndividual } from "./SidebarIndividual";
@@ -19,7 +20,8 @@ const MOBILE_LINKS = {
     { to: "/home", label: "Home", icon: Home, end: true },
     { to: "/explore", label: "Explore", icon: Compass },
     { to: "/saved", label: "Saved", icon: Bookmark },
-    { to: "/me", label: "Profile", icon: Building2 },
+    { to: "/watchlists", label: "Watchlists", icon: ListChecks },
+    { to: "/profile", label: "Profile", icon: User },
   ],
 } as const;
 
@@ -49,7 +51,7 @@ function MobileNav({ kind }: { kind: "institution" | "individual" }) {
 export function AppShell({
   kind,
   children,
-  maxWidth = 1320,
+  maxWidth = kind === "individual" ? false : 1320,
   contentPad = kind === "institution" ? 29 : 28,
 }: {
   kind: "institution" | "individual";
@@ -57,6 +59,8 @@ export function AppShell({
   maxWidth?: number | false;
   contentPad?: number;
 }) {
+  const main = useRef<HTMLElement>(null);
+  useReaderScroll(main, kind === "individual");
   const { resolvedTheme } = useTheme();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
 
@@ -71,7 +75,7 @@ export function AppShell({
         {kind === "institution"
           ? <SidebarInstitution collapsed={collapsed} onToggle={toggleCollapsed} />
           : <SidebarIndividual collapsed={collapsed} onToggle={toggleCollapsed} />}
-        <main className="pp-app-main" style={{ flex: 1 }}>
+        <main ref={main} className="pp-app-main" style={{ flex: 1 }}>
           <div
             className="pp-app-content"
             style={{

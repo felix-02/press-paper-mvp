@@ -1,237 +1,75 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { SearchX, X } from "lucide-react";
-import { useInfiniteScroll } from "@/lib/useInfiniteScroll";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Building2, Compass, Plus } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/Panels";
 import { AppShell } from "@/components/shells/AppShell";
-import { ReleaseCard } from "@/components/release/ReleaseCard";
-import { InstitutionMark } from "@/components/brand/InstitutionMark";
-import { Verified } from "@/components/primitives/Bits";
-import { FeedSkeleton, Skeleton } from "@/components/primitives/Skeleton";
-import { EmptyState } from "@/components/primitives/EmptyState";
-import { useAppStore } from "@/store/useAppStore";
-import { optionFromSearchParam, searchParamValue } from "@/lib/urlState";
+import { useReader } from "@/components/reader/ReaderSession";
+import { InstitutionRow, localTo, Suggestions, topicsByOrg } from "@/components/reader/Institutions";
+import { Back, Empty, ExploreLink, Loading, Retry } from "@/components/reader/UI";
+import { Paged } from "@/components/reader/Feed";
+import { Filter, ReleaseBrowser, SearchBox, useFilters } from "@/components/reader/Filters";
+import { countLabel, normal, tagsOf, useReaderFeed } from "@/lib/reader";
+import { useCategories } from "@/lib/useCategories";
 import { usePageTitle } from "@/lib/usePageTitle";
-import type { Institution, Release } from "@/types";
-import { supabase, type ReleaseRow } from "@/lib/supabase";
-import { rowToRelease } from "@/lib/releaseMap";
-import { usePublicInstitutions } from "@/lib/usePublicInstitutions";
-
-const CATEGORIES = ["For You", "Government", "Economy", "Environment", "Health", "Education", "Technology"] as const;
-type ExploreCategory = (typeof CATEGORIES)[number];
-function DiscoverCard({ institution: i }: { institution: Institution }) {
-  const following = useAppStore((s) => s.followedSlugs.has(i.slug));
-  const toggleFollow = useAppStore((s) => s.toggleFollow);
-  return (
-    <div
-      className="pp-card"
-      style={{ padding: 16, width: 210, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 4 }}
-    >
-      <InstitutionMark institution={i} size={48} />
-      <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 8 }}>
-        <span style={{ fontSize: 13.5, fontWeight: 600 }}>{i.name}</span>
-        {i.verified && <Verified size={12} />}
-      </div>
-      <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{i.category}</div>
-      <button
-        type="button"
-        onClick={() => toggleFollow(i.slug)}
-        className={following ? "pp-btn pp-btn-ghost" : "pp-btn pp-btn-blue"}
-        style={{ padding: "6px 18px", fontSize: 13, marginTop: 10, width: "100%" }}
-      >
-        {following ? "Following" : "Follow"}
-      </button>
-    </div>
-  );
-}
+import { useAppStore } from "@/store/useAppStore";
 
 export function Explore() {
   usePageTitle("Explore");
-  const [live, setLive] = useState<Release[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [retryKey, setRetryKey] = useState(0);
-  const [params, setParams] = useSearchParams();
-  const publicDirectory = usePublicInstitutions();
-  const cat = optionFromSearchParam(CATEGORIES, params.get("category"), "For You");
-  const query = (params.get("q") || "").trim().toLowerCase().slice(0, 100);
-  const queryLabel = (params.get("q") || "").trim().slice(0, 100);
-  const setCat = (nextCategory: ExploreCategory) => {
-    const p = new URLSearchParams(params);
-    p.set("category", searchParamValue(nextCategory));
-    p.delete("q");
-    setParams(p);
-  };
-  const clearQuery = () => {
-    const p = new URLSearchParams(params);
-    p.delete("q");
-    setParams(p);
-  };
+  const { directory, details } = useReader();
+  const [initial] = useState(() => useAppStore.getState().followedSlugs);
+  const following = useAppStore(s => s.followedSlugs);
+  const categories = useCategories();
+  const { params, change } = useFilters();
+  const feed = useReaderFeed(params.get("q") ? "search" : "explore");
+  const category = categories.find(c => normal(c) === normal(params.get("category") ?? ""));
+  const topics = topicsByOrg(directory, feed.releases);
+  const orgs = directory.filter(org => !initial.has(org.slug));
+  const interests = new Set(details.interests.map(normal));
+  const local = new Set(directory.filter(org => localTo(org,details)).map(org => org.slug));
+  const rows = feed.releases.filter(r => !following.has(r.institutionSlug));
+  const byInterest = (r: typeof rows[number]) => tagsOf(r).some(t => interests.has(normal(t)));
+  const search = params.get("q");
+  const results = search ? feed.releases : category ? rows.filter(r => tagsOf(r).some(t => normal(t) === normal(category))) :
+    interests.size ? [...rows.filter(byInterest), ...rows.filter(r => !byInterest(r) && local.has(r.institutionSlug))] : rows;
+  return <AppShell kind="individual">
+    <PageHeader title="Explore" icon={Compass} actions={!interests.size &&
+      <Link to="/profile?edit=interests" className="pp-btn pp-btn-outline"><Plus size={16} />Add Interests</Link>} />
+    <div className="rd-pills">{["For You",...categories].map((c,index) => <button key={c} aria-pressed={category ? category === c : !index}
+      onClick={() => change("category", index ? [normal(c)] : [], true)}>{c}</button>)}</div>
+    {feed.loading ? <Loading /> : feed.error ? <Retry retry={feed.retry} /> : <>
+      {!search && <Suggestions orgs={orgs} details={details} topics={topics} category={category} limit={4} />}
+      {category && !results.length && !search ? <Empty icon={Compass} title={"No " + category + " Releases Yet"} /> :
+        <ReleaseBrowser mode="explore" rows={results} />}
+    </>}
+  </AppShell>;
+}
 
-  const matches = (text: string) => text.toLowerCase().includes(cat.toLowerCase());
-  const all = cat === "For You";
-
-  const institutions = publicDirectory.institutions.filter((institution) => {
-    if (query) return institution.name.toLowerCase().includes(query) || institution.category.toLowerCase().includes(query);
-    return all || matches(institution.category) || matches(institution.name);
-  });
-  useEffect(() => {
-    if (!supabase) {
-      setLoadError(true);
-      setLoading(false);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    setLoadError(false);
-    void supabase.from("release_details").select("*").eq("status", "Published").order("created_at", { ascending: false }).limit(100).then(({ data, error }) => {
-      if (!active) return;
-      setLoading(false);
-      if (error) {
-        setLoadError(true);
-        setLive([]);
-      } else {
-        setLive(((data as ReleaseRow[] | null) ?? []).map(rowToRelease));
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [retryKey]);
-
-  const institutionBySlug = new Map(publicDirectory.institutions.map((institution) => [institution.slug, institution]));
-  const pool = live;
-  const categoryReleases = all
-    ? pool
-    : pool.filter((release) => {
-        const institution = institutionBySlug.get(release.institutionSlug);
-        return (institution ? matches(institution.category) : false)
-          || matches(release.type)
-          || release.tags.some((tag) => matches(tag));
-      });
-  const releases = query
-    ? categoryReleases.filter((release) => {
-        const institution = institutionBySlug.get(release.institutionSlug);
-        return [release.heading, release.subheading, release.type, release.institutionName ?? "", institution?.name ?? "", ...release.tags]
-          .some((value) => value.toLowerCase().includes(query));
-      })
-    : categoryReleases;
-  const relScroll = useInfiniteScroll(releases.length, 8, `${cat}:${query}`);
-
-  return (
-    <AppShell kind="individual" maxWidth={920}>
-      <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: "0" }}>Explore</h1>
-      <p style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 6 }}>
-        Discover institutions and official releases from around the world.
-      </p>
-
-      <div style={{ display: "flex", gap: 8, marginTop: 20, flexWrap: "wrap", alignItems: "center" }}>
-        {CATEGORIES.map((c) => {
-          const active = cat === c && !query;
-          return (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCat(c)}
-              style={{
-                fontSize: 13,
-                padding: "7px 15px",
-                borderRadius: "var(--r-pill)",
-                border: `1px solid ${active ? "transparent" : "var(--border)"}`,
-                background: active ? "var(--surface-3)" : "transparent",
-                color: active ? "var(--text)" : "var(--text-secondary)",
-                fontWeight: active ? 600 : 500,
-              }}
-            >
-              {c}
-            </button>
-          );
-        })}
-        {query && (
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              fontSize: 13,
-              fontWeight: 600,
-              padding: "6px 8px 6px 14px",
-              borderRadius: "var(--r-pill)",
-              border: "1px solid color-mix(in srgb, var(--blue) 35%, transparent)",
-              background: "var(--accent-soft)",
-              color: "var(--blue)",
-            }}
-          >
-            #{queryLabel.replace(/\s/g, "")}
-            <button
-              type="button"
-              onClick={clearQuery}
-              aria-label={`Clear topic filter ${queryLabel}`}
-              style={{ display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: 999, color: "inherit" }}
-            >
-              <X size={13} />
-            </button>
-          </span>
-        )}
-      </div>
-
-      <h2 style={{ fontSize: 16, fontWeight: 600, marginTop: 28, marginBottom: 14 }}>Institutions to follow</h2>
-      {publicDirectory.loading ? (
-        <div style={{ display: "flex", gap: 14, overflowX: "hidden", paddingBottom: 6 }} role="status" aria-label="Loading institutions">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="pp-card" style={{ padding: 16, width: 210, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-              <Skeleton w={48} h={48} r={999} />
-              <Skeleton w={120} h={13} />
-              <Skeleton w={80} h={11} />
-              <Skeleton w="100%" h={32} r={8} style={{ marginTop: 4 }} />
-            </div>
-          ))}
-        </div>
-      ) : publicDirectory.error ? (
-        <button type="button" onClick={publicDirectory.refresh} className="pp-btn pp-btn-outline">Retry institutions</button>
-      ) : institutions.length === 0 ? (
-        <p style={{ fontSize: 13.5, color: "var(--text-muted)" }}>
-          {query ? `No institutions match “${queryLabel}”.` : `No institutions in ${cat} yet.`}
-        </p>
-      ) : (
-        <div style={{ display: "flex", gap: 14, overflowX: "auto", paddingBottom: 6 }}>
-          {institutions.map((institution) => (
-            <DiscoverCard key={institution.slug} institution={institution} />
-          ))}
-        </div>
-      )}
-
-      <h2 style={{ fontSize: 16, fontWeight: 600, marginTop: 30, marginBottom: 14 }}>
-        {query ? `Releases matching “${queryLabel}”` : all ? "Latest releases" : `${cat} releases`}
-      </h2>
-      {loadError ? (
-        <div className="pp-card" role="alert" style={{ padding: 36, textAlign: "center", color: "var(--text-muted)", fontSize: 13.5 }}>
-          <p>We couldn't load releases.</p>
-          <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="pp-btn pp-btn-outline" style={{ marginTop: 12 }}>Retry</button>
-        </div>
-      ) : loading ? (
-        <FeedSkeleton count={2} />
-      ) : releases.length === 0 ? (
-        <EmptyState
-          compact
-          icon={<SearchX size={24} />}
-          title={query ? `Nothing matches “${queryLabel}”` : `No ${cat} releases right now`}
-          body={query ? "Try a different topic, or browse everything that's live." : "New releases land here the moment institutions publish them."}
-          action={
-            (query || !all) ? (
-              <button type="button" className="pp-btn pp-btn-outline" onClick={() => setCat("For You")}>
-                Browse all releases
-              </button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {releases.slice(0, relScroll.visible).map((r) => (
-            <ReleaseCard key={r.id} release={r} variant="feed" showFollow />
-          ))}
-          {relScroll.hasMore && <div ref={relScroll.sentinelRef} style={{ height: 1 }} />}
-        </div>
-      )}
-    </AppShell>
-  );
+export function Directory({ following = false }: { following?: boolean }) {
+  const title = following ? "Following" : "Institutions to Follow";
+  usePageTitle(title);
+  const { directory } = useReader();
+  const [initial] = useState(() => useAppStore.getState().followedSlugs);
+  const { params, change } = useFilters();
+  const categories = useCategories();
+  const feed = useReaderFeed(following ? "ids" : "explore");
+  const search = params.get("q") ?? "";
+  const chosen = params.getAll("category").map(normal);
+  const topics = topicsByOrg(directory, feed.releases);
+  const all = directory.filter(org => initial.has(org.slug) === following);
+  const counts = new Map(categories.map(c => [normal(c), all.filter(org => topics.get(org.slug)?.has(normal(c))).length]));
+  const rows = all.filter(org => following || (normal(org.name).includes(normal(search)) &&
+    (!chosen.length || chosen.some(c => topics.get(org.slug)?.has(c))))).sort((a,b) => a.name.localeCompare(b.name));
+  return <AppShell kind="individual">
+    <Back to={following ? "/profile" : "/explore" + (chosen.length === 1 ? "?category=" + encodeURIComponent(chosen[0]) : "")} label={following ? "Profile" : "Explore"} />
+    <PageHeader title={title} icon={Building2} actions={!following && <span className="rd-count">{countLabel(rows.length,"Institution")}</span>} />
+    {!following && <div className="rd-filters rd-directory-filters">
+      <SearchBox placeholder="Search institutions..." value={search} set={s => change("q",[s])} />
+      <Filter field="category" options={categories} counts={counts} />
+    </div>}
+    {feed.loading ? <Loading /> : feed.error ? <Retry retry={feed.retry} /> : !rows.length ?
+      <Empty icon={Building2} title={following ? "Not Following Anyone Yet" : "No Matching Institutions"}>{following && <ExploreLink />}</Empty> :
+      <div className="pp-card rd-rows"><Paged key={params.toString()} step={50} total={rows.length}>
+        {limit => rows.slice(0,limit).map(org => <InstitutionRow key={org.slug} institution={org} />)}
+      </Paged></div>}
+  </AppShell>;
 }

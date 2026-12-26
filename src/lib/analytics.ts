@@ -65,7 +65,7 @@ export function initAnalytics() {
 }
 
 export function track(event: string, props?: Record<string, unknown>) {
-  recordActivity(event, props);
+  if (event !== "release_viewed") recordActivity(event, props);
   if (enabled) {
     try {
       posthog.capture(event, props);
@@ -83,7 +83,6 @@ export function pageview(path: string) {
   if (safePath === lastPageview && now - lastPageviewAt < 1000) return;
   lastPageview = safePath;
   lastPageviewAt = now;
-  recordActivity("page_viewed", { path: safePath });
   if (enabled) {
     try {
       posthog.capture("$pageview", { $current_url: safePath });

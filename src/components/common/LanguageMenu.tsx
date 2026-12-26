@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Languages, Check, Search } from "lucide-react";
+import { Languages, Check, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { LANGUAGES, postLanguageCode } from "@/data/languages";
 import { usePostText } from "@/lib/postTranslation";
 
@@ -8,11 +8,13 @@ export function LanguageMenu({
   onChange,
   busy,
   languages = LANGUAGES,
+  reader = false,
 }: {
   value: string;
   onChange: (lang: string) => void;
   busy?: boolean;
   languages?: string[];
+  reader?: boolean;
 }) {
   const text = usePostText();
   const [open, setOpen] = useState(false);
@@ -27,21 +29,22 @@ export function LanguageMenu({
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
-  const names = value === "English" ? null : new Intl.DisplayNames(postLanguageCode(value), { type: "language" });
+  const names = reader || value === "English" ? null : new Intl.DisplayNames(postLanguageCode(value), { type: "language" });
   const label = (language: string) => names?.of(postLanguageCode(language)) ?? language;
   const search = q.trim().toLowerCase();
   const filtered = languages.filter(language => language.toLowerCase().includes(search) || label(language).toLowerCase().includes(search));
 
   return (
-    <div ref={ref} style={{ position: "relative" }}>
+    <div ref={ref} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} style={{ position: "relative" }}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className="pp-btn pp-btn-outline"
         style={{ fontWeight: 500 }}
       >
-        <Languages size={15} />
-        {busy ? text("Translating…") : value === "English" ? text("Translate") : label(value)}
+        {!reader && <Languages size={15} />}
+        {busy ? text("Translating…") : reader ? value : value === "English" ? text("Translate") : label(value)}
+        {reader && (open ? <ChevronUp size={16} /> : <ChevronDown size={16} />)}
       </button>
 
       {open && (
@@ -51,7 +54,7 @@ export function LanguageMenu({
             position: "absolute",
             top: "calc(100% + 8px)",
             right: 0,
-            width: 268,
+            width: reader ? "100%" : 268,
             background: "var(--surface-1)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
@@ -64,7 +67,7 @@ export function LanguageMenu({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={text("Search languages…")}
+              placeholder={reader ? "Search languages..." : text("Search languages…")}
               autoFocus
               style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "var(--text)", fontSize: 13.5 }}
             />
