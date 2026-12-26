@@ -1885,6 +1885,7 @@ select:-webkit-autofill {
 
 .pp-org-profile-side {
   grid-area: verification;
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -1904,20 +1905,110 @@ select:-webkit-autofill {
   padding: 14px 0;
 }
 
-.pp-org-type-list label {
+.pp-org-type-list .pp-org-type-row,
+.pp-org-type-row label,
+.pp-org-type-add {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.pp-org-type-list .pp-org-type-row {
+  padding: 10px 0;
+}
+
+.pp-org-type-row label {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
   cursor: pointer;
 }
 
-.pp-org-type-list label input {
+.pp-org-type-row input {
+  flex-shrink: 0;
   accent-color: var(--text);
+}
+
+.pp-org-type-row input:not(:checked) + span {
+  color: var(--text-muted);
+}
+
+.pp-org-type-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+.pp-org-type-remove:enabled:hover {
+  background: var(--surface-hover);
+}
+
+.pp-org-type-remove:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pp-org-type-add {
+  align-items: stretch;
+  border-top: 1px solid var(--border);
+  padding: 14px 0 4px;
+}
+
+.pp-org-type-add .pp-input {
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.pp-org-type-add .pp-btn {
+  gap: 6px;
+}
+
+@container (max-width: 310px) {
+  .pp-org-type-add {
+    gap: 6px;
+  }
+
+  .pp-org-type-add .pp-input {
+    padding-inline: 6px;
+  }
+
+  .pp-org-type-add .pp-btn,
+  .pp-org-type-list ~ .pp-org-profile-form-actions .pp-btn {
+    gap: 4px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+
+.pp-org-type-add ~ .pp-org-profile-note {
+  margin-top: 6px;
 }
 
 .pp-org-type-list ~ .pp-org-profile-form-actions {
   padding: 10px 0;
   flex-wrap: wrap;
+}
+
+@media (pointer: coarse) {
+  .pp-org-type-list .pp-org-type-row {
+    padding: 6px 0;
+  }
+
+  .pp-org-type-row label,
+  .pp-org-type-remove {
+    min-height: 40px;
+  }
+
+  .pp-org-type-remove {
+    width: 40px;
+  }
 }
 
 .pp-org-profile-details,
@@ -2177,6 +2268,8 @@ select:-webkit-autofill {
 
 .pp-publish-types button {
   display: inline-flex;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
@@ -2428,6 +2521,11 @@ select:-webkit-autofill {
 .pp-release-search-field,
 .pp-release-search-field input {
   min-width: 0;
+}
+
+.pp-release-filters select {
+  max-width: min(280px, 100%);
+  text-overflow: ellipsis;
 }
 
 .pp-watchlist-grid {
@@ -2771,6 +2869,7 @@ select:-webkit-autofill {
 .pp-badge {
   display: inline-flex;
   width: fit-content;
+  max-width: 100%;
   align-items: center;
   font-size: 11.5px;
   font-weight: 600;

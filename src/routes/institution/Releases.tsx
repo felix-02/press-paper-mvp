@@ -98,7 +98,7 @@ export function Releases() {
   // and can be shared between teammates.
   const [params, setParams] = useSearchParams();
   const query = (params.get("q") ?? "").slice(0, 100);
-  const { options } = useReleaseTypes();
+  const { options, loading: loadingTypes } = useReleaseTypes(org.slug);
   const typeOptions = ["All Types", ...options, "Other"];
   const typeFilter = typeOptions.includes(params.get("type") ?? "") ? (params.get("type") as string) : "All Types";
   const statusFilter = STATUS_OPTIONS.includes(params.get("status") ?? "") ? (params.get("status") as string) : "All Statuses";
@@ -294,7 +294,7 @@ export function Releases() {
             style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "var(--text)", fontSize: 13.5 }}
           />
         </div>
-        <select aria-label="Release type" value={typeFilter} disabled={loading || Boolean(loadError)} onChange={(e) => setTypeFilter(e.target.value)} style={selectStyle}>
+        <select aria-label="Release type" value={typeFilter} disabled={loading || loadingTypes || Boolean(loadError)} onChange={(e) => setTypeFilter(e.target.value)} style={selectStyle}>
           {typeOptions.map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}

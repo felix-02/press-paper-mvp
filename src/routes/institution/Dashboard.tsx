@@ -67,7 +67,7 @@ export function Dashboard() {
     .slice(0, 5)
     .map((r, idx) => ({ ...rowToRelease(r), rank: idx + 1 }));
 
-  const topicData = (() => {
+  const typeData = (() => {
     const byType = new Map<string, number>();
     stats.releases.forEach((r) => byType.set(r.type, (byType.get(r.type) ?? 0) + (r.views ?? 0)));
     const max = Math.max(1, ...byType.values());
@@ -108,18 +108,11 @@ export function Dashboard() {
       <PageHeader
         title="Dashboard"
         icon={LayoutDashboard}
-        actions={
-          <>
-            <span style={{ fontSize: 13, color: "var(--text-muted)", alignSelf: "center" }}>
-              {range.label}
-            </span>
-            {org.can.publish && (
-              <Link to="/inst/publish" className="pp-btn pp-btn-primary">
-                <Plus size={16} /> New Release
-              </Link>
-            )}
-          </>
-        }
+        actions={org.can.publish && (
+          <Link to="/inst/publish" className="pp-btn pp-btn-primary">
+            <Plus size={16} /> New Release
+          </Link>
+        )}
       />
 
       {/* metric row */}
@@ -206,12 +199,12 @@ export function Dashboard() {
             </div>
           </Panel>
 
-          <Panel title="Content by Topic">
-            {topicData.length === 0 ? (
+          <Panel title="Content by Type">
+            {typeData.length === 0 ? (
               <div style={{ fontSize: 13.5, color: "var(--text-muted)", padding: "8px 0" }}>No releases yet.</div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
-                {topicData.map((t) => (
+                {typeData.map((t) => (
                   <BarRow key={t.name} label={t.name} value={t.views} pct={t.pct} color={t.color} />
                 ))}
               </div>
