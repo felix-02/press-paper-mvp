@@ -32,7 +32,7 @@ function layout({ title, bodyHtml, preheader = "" }) {
             <tr><td style="padding:24px 36px 36px;">${bodyHtml}</td></tr>
           </table>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
-            <tr><td style="padding:24px 36px;text-align:center;color:${MUTED};font-size:12px;line-height:1.6;">© 2026 Presspaper. All rights reserved.<br />The Source of Truth in a Digital World.</td></tr>
+            <tr><td style="padding:24px 36px;text-align:center;color:${MUTED};font-size:12px;line-height:1.6;">© 2026 Presspaper. All rights reserved.<br />Stay Informed. Stay Ahead.</td></tr>
           </table>
         </td>
       </tr>

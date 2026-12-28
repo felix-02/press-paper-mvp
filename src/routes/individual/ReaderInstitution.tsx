@@ -10,22 +10,42 @@ import { Back, Loading, Retry } from "@/components/reader/UI";
 import { useReader } from "@/components/reader/ReaderSession";
 import { Follow } from "@/components/reader/Institutions";
 import { ReleaseBrowser } from "@/components/reader/Filters";
-import { useReaderFeed } from "@/lib/reader";
+import { useReaderShellKind } from "@/lib/useReaderShellKind";
+import { supabase } from "@/lib/supabase";
+import { publicInstitutionFromRow, type PublicInstitutionRow } from "@/lib/usePublicInstitutions";
+import { useLoad, useReaderFeed } from "@/lib/reader";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { useAppStore } from "@/store/useAppStore";
 import { externalUrlLabel, safeExternalUrl } from "@/lib/externalUrl";
 
 export function ReaderInstitution() {
   const { slug = "" } = useParams();
-  const { directory } = useReader();
-  const institution = directory.find(org => org.slug === slug);
+  const kind = useReaderShellKind();
+  const reader = useReader();
+  const preview = kind === "institution";
+  const lookup = useLoad(async () => {
+    if (!preview) return;
+    const [org,platform] = await Promise.all([
+      supabase!.rpc("reader_directory").eq("slug",slug)
+        .single<PublicInstitutionRow & {types:string[] | null}>(),
+      supabase!.from("platform_release_types").select("name").order("created_at")
+    ]);
+    if (org.error || platform.error) throw Error("Could not load institution");
+    return {
+      institution:{...publicInstitutionFromRow(org.data),types:org.data.types},
+      platform:platform.data.map(row => String(row.name))
+    };
+  },JSON.stringify([preview,slug]));
+  const institution = preview ? lookup.data?.institution : reader.directory.find(org => org.slug === slug);
+  const back = <Back to={preview ? "/inst/profile" : undefined} />;
   const followed = useAppStore(s => s.followedSlugs.has(slug));
   const [initial] = useState(followed);
   const feed = useReaderFeed("organisation",[slug]);
   const [params,set] = useSearchParams();
   const about = params.get("tab")?.toLowerCase() === "about";
   usePageTitle(institution?.name ?? "Institution");
-  if (!institution) return <AppShell kind="individual"><Back /><Retry retry={() => window.location.reload()} /></AppShell>;
+  if (!institution) return <AppShell kind={kind} maxWidth={false}>{back}
+    {lookup.loading ? <Loading /> : <Retry retry={lookup.retry} />}</AppShell>;
   const website = safeExternalUrl(institution.website);
   const followers = Math.max(0,institution.followersCount + Number(followed) - Number(initial));
   const releases = feed.loading || feed.error ? institution.releasesCount : feed.releases.length;
@@ -33,8 +53,8 @@ export function ReaderInstitution() {
     ["Description",institution.description],["Category",institution.category],["Headquarters",institution.location],
     ["Website", website && <a href={website} target="_blank" rel="noopener noreferrer">{institution.website}</a>],
   ];
-  return <AppShell kind="individual">
-    <Back />
+  return <AppShell kind={kind} maxWidth={false}>
+    {back}
     <section className="pp-card pp-org-profile-summary rd-summary">
           <InstitutionMark institution={institution} size={96} shape="square" />
           <div className="pp-org-profile-identity">
@@ -66,6 +86,6 @@ export function ReaderInstitution() {
     {about ? <div className="pp-card rd-about">
       <DetailRows className="pp-org-profile-details" rows={rows.filter(([,value]) => value)} />
     </div> : feed.loading ? <Loading /> : feed.error ? <Retry retry={feed.retry} /> :
-      <ReleaseBrowser rows={feed.releases} mode="institution" name={institution.name} types={institution.types} />}
+      <ReleaseBrowser rows={feed.releases} mode="institution" name={institution.name} types={institution.types} platformTypes={lookup.data?.platform} />}
   </AppShell>;
 }

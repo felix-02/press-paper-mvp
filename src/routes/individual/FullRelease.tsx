@@ -1,5 +1,5 @@
 import { Back, Loading, Retry } from "@/components/reader/UI";
-import { Byline, Metrics, Save, Tags } from "@/components/release/ReleaseCard";
+import { Byline, Metrics, PreviewButtons, Save, Tags } from "@/components/release/ReleaseCard";
 import { WatchlistButton } from "@/components/reader/Watchlists";
 import { Follow } from "@/components/reader/Institutions";
 import { ReaderFiles } from "@/components/reader/ReaderFiles";
@@ -209,6 +209,8 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
   const { profile: authProfile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const preview = shellKind === "institution" && location.state?.publicPreview === true;
+  const readerLayout = shellKind === "individual" || preview;
   const i = releaseInstitution(release);
   const [publicAvatarUrl, setPublicAvatarUrl] = useState<string>();
 
@@ -263,12 +265,12 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
   // AI is server-generated from the database release. The only fallback is the
   // publisher-authored subheading; no client-side summary copy is invented.
   const helper = useAssistant();
-  const legacy = useAiSummary(release, release.subheading.trim(), authoredText || release.subheading, shellKind === "institution");
+  const legacy = useAiSummary(release, release.subheading.trim(), authoredText || release.subheading, !readerLayout);
   const points = helper?.summaries[release.id];
-  const ai = shellKind === "institution" ? legacy : {
+  const ai = !readerLayout ? legacy : {
     summary: points?.join("\n") || release.subheading.trim(), isAi: !!points?.length, loading: false
   };
-  const postSources = useMemo(() => shellKind === "individual"
+  const postSources = useMemo(() => readerLayout
     ? [release.heading, release.subheading, plainBody, ai.summary, ...richSources]
     : [
     release.heading, release.subheading, release.type, release.time, plainBody, ai.summary,
@@ -276,12 +278,12 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
     ...(release.extras?.files.flatMap(file => [
       file.alt ?? "", file.transcript ?? "", file.kind === "audio" || file.kind === "document" ? formatAsset(file) : "",
     ]) ?? []),
-  ], [release, ai.summary, plainBody, richSources, shellKind]);
+  ], [release, ai.summary, plainBody, richSources, readerLayout]);
   const translationFailed = useCallback((description: string) => {
     pushToast({ title: "Couldn't translate", description, variant: "error" });
     setLang("English");
   }, [pushToast]);
-  const { text, addTexts, translating, translated } = usePostTranslation(lang, postSources, translationFailed, shellKind === "institution");
+  const { text, addTexts, translating, translated } = usePostTranslation(lang, postSources, translationFailed, !readerLayout);
   const loadingTranslation = translating && !translated;
   const title = text(release.heading);
   const subtitle = text(release.subheading);
@@ -294,7 +296,7 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
   const eng = useReleaseEngagement(
     release.id,
     countFromLabel(release.views),
-    countFromLabel(release.comments)
+    countFromLabel(release.comments), !preview
   );
   const commentsLabel = commentDelta > 0
     ? ((eng.isLiveComments ? eng.comments : countFromLabel(release.comments)) + commentDelta).toLocaleString()
@@ -303,10 +305,10 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
   // Count a view once per release: analytics for all, DB counter for real ones.
   const viewedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (viewedRef.current === release.id) return;
+    if (preview || viewedRef.current === release.id) return;
     viewedRef.current = release.id;
     track("release_viewed", { id: release.id, type: release.type });
-  }, [release.id]);
+  }, [release.id, preview]);
 
   const onSave = () => {
     const now = toggleSaved(release.id);
@@ -332,9 +334,9 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
     else navigate(shellKind === "institution" ? "/inst" : "/home");
   };
 
-  if (shellKind === "individual") {
+  if (readerLayout) {
     const metrics = { ...release, views: eng.views.toLocaleString(), comments: commentsLabel };
-    return <AppShell kind="individual">
+    return <AppShell kind={shellKind} maxWidth={false}>
       <Back />
       <div className="rd-post-layout pp-post-reader">
         <article className="rd-post pp-card">
@@ -346,7 +348,7 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
             </div>
             <ReleaseGallery files={releaseFiles} urls={fileUrls} scene="none" reader />
             <div className="rd-post-actions pp-release-action-bar">
-              <Save id={release.id} /><WatchlistButton release={release.id} />
+              {preview ? <PreviewButtons /> : <><Save id={release.id} /><WatchlistButton release={release.id} /></>}
               <ShareMenu url={shareUrl} title={title} reader />
               <button className="pp-btn pp-btn-outline" onClick={downloadRelease}><Download size={15} />Download</button>
               <button className="pp-btn pp-btn-outline" onClick={() => window.print()}><Printer size={15} />Print</button>
@@ -371,7 +373,7 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
             <div dir="auto" lang={postLanguageCode(lang)}>{ai.isAi ?
               <ul>{summary.split("\n").map((point,n) => <li key={n}>{point}</li>)}</ul> : summary}</div>
           </section>}
-          <AskCard release={release} />
+          {!preview && <AskCard release={release} />}
           <section className="pp-card"><h2><Languages size={18} />Translate</h2>
             <LanguageMenu reader value={lang} onChange={setLang} busy={loadingTranslation} />
           </section>
@@ -438,7 +440,7 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-muted)" }}>
             <MessageSquare size={15} /> {commentsLabel} {text(commentsLabel === "1" ? "comment" : "comments")}
           </span>
-          {(release.tags.length > 0 || release.extraTags) && <TagList tags={release.tags} max={3} extra={release.extraTags} />}
+          {(release.tags.length > 0 || release.extraTags) && <TagList tags={release.tags} max={5} extra={release.extraTags} />}
           <EditedBadge release={release} />
         </div>
       </div>

@@ -1,7 +1,7 @@
 import type { ReleaseAsset, ReleaseExtras } from "@/types";
 
 export const RELEASE_FILES_BUCKET = "release-files";
-export const MAX_CATEGORIES = 8;
+export const MAX_CATEGORIES = 5;
 const MB = 1024 * 1024;
 
 export const releaseFileTypes = {
@@ -73,7 +73,7 @@ export function readReleaseExtras(value: unknown, slug: string, id: string): Rel
   if (!Array.isArray(categories) || !Array.isArray(files)) return null;
   const prefix = `${slug}/${id}/`;
   return {
-    categories: categories.filter((category): category is string => typeof category === "string" && category.trim().length > 0 && category.length <= 40).slice(0, MAX_CATEGORIES),
+    categories: categories.filter((category): category is string => typeof category === "string" && category.trim().length > 0 && category.length <= 40).slice(0, 8) /* historical releases allowed eight */,
     files: files.filter((raw): raw is ReleaseAsset => {
       if (!raw || typeof raw !== "object") return false;
       const { path, name, kind, bytes, alt, transcript } = raw;

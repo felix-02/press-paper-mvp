@@ -187,8 +187,8 @@ export function ExploreSources() {
           </>
         )}
         <div style={{ textAlign: "center", marginTop: 36 }}>
-          <Link to="/signup" className="pp-btn pp-btn-outline" style={{ padding: "11px 22px" }}>
-            Create an account to follow <ArrowRight size={16} />
+          <Link to="/login" className="pp-btn pp-btn-outline" style={{ padding: "11px 22px" }}>
+            Log In to follow <ArrowRight size={16} />
           </Link>
         </div>
       </section>

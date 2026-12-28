@@ -60,8 +60,8 @@ export function PublicHeader() {
           >
             Log in
           </Link>
-          <Link to="/signup" className="pp-btn pp-btn-primary">
-            Sign up
+          <Link to="/create-account" className="pp-btn pp-btn-primary">
+            Create an account
           </Link>
         </nav>
       </div>
@@ -77,7 +77,7 @@ const FOOTER_COLS: {
     title: "Platform",
     links: [
       { label: "Explore sources", to: "/sources" },
-      { label: "Create account", to: "/signup" },
+      { label: "Create account", to: "/create-account" },
       { label: "Log in", to: "/login" },
     ],
   },

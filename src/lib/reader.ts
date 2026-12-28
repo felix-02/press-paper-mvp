@@ -1,3 +1,4 @@
+import { topicName } from "./useCategories";
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { supabase, type ReleaseRow } from "./supabase";
@@ -15,7 +16,7 @@ export function ukDate(value: string | number) {
 export const countLabel = (n: number, label: string) => n + " " + label + (n === 1 ? "" : "s");
 export const normal = (s: string) => s.toLowerCase().trim().replace(/\s+/g, " ");
 export const tagsOf = (release: Release) => (release.extras?.categories ?? [])
-  .map(tag => tag.replace(/^#+/, "").trim()).filter(Boolean);
+  .map(tag => tag.replace(/^#+/, "").trim()).filter(Boolean).map(topicName);
 export function published(row: ReleaseRow) {
   return row.status === "Published" && row.moderation_status === "active" && row.institution_verified === true;
 }

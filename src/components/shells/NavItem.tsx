@@ -21,6 +21,8 @@ export function NavItem({
   label,
   end,
   trailing,
+  active,
+  tooltip,
   collapsed = false,
 }: {
   to: string;
@@ -28,11 +30,15 @@ export function NavItem({
   label: string;
   end?: boolean;
   trailing?: ReactNode;
+  active?: boolean;
+  tooltip?: string;
   collapsed?: boolean;
 }) {
   return (
-    <NavLink to={to} end={end} style={{ display: "block" }} title={collapsed ? label : undefined} aria-label={label}>
-      {({ isActive }) => (
+    <NavLink to={to} end={end} style={{ display: "block" }} title={collapsed ? tooltip ?? label : undefined} aria-label={tooltip ?? label}>
+      {({ isActive: match }) => {
+        const isActive = active || match;
+        return (
         <div
           style={{
             ...base,
@@ -54,7 +60,8 @@ export function NavItem({
           {!collapsed && <span style={{ flex: 1 }}>{label}</span>}
           {!collapsed && trailing}
         </div>
-      )}
+        );
+      }}
     </NavLink>
   );
 }

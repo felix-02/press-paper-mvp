@@ -1,7 +1,7 @@
 import { DetailRows } from "@/components/common/DetailRows";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Building2, ExternalLink, Globe, Info, Lock, MapPin, Pencil, Tag, Upload, UserPlus } from "lucide-react";
+import { ArrowRight, Building2, Globe, Info, Lock, MapPin, Pencil, Tag, Upload, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/shells/AppShell";
 import { ReleaseTypesCard } from "./ReleaseTypesCard";
 import { PageHeader, Panel } from "@/components/dashboard/Panels";
@@ -231,8 +231,8 @@ export function Profile() {
     <AppShell kind="institution">
       <div className="pp-org-profile">
         <PageHeader title="Profile" icon={Building2} actions={slug && verified && (
-          <Link to={`/institution/${encodeURIComponent(slug)}`} target="_blank" rel="noopener noreferrer" className="pp-link-muted">
-            View Public Profile <ExternalLink size={14} aria-hidden="true" />
+          <Link to={`/institution/${encodeURIComponent(slug)}`} className="pp-link-muted">
+            View Public Profile <ArrowRight size={14} aria-hidden="true" />
           </Link>
         )} />
 

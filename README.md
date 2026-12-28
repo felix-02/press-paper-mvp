@@ -14,7 +14,9 @@ npm install
 npm run dev
 ```
 
-Set the Supabase URL and anon key in `.env`, then apply database migrations through `0028_reader_workspace.sql`. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for the full setup and super-admin bootstrap.
+Set the Supabase URL and anon key in `.env`, then apply database migrations through `0030_institution_requests.sql`. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for the full setup and super-admin bootstrap.
+
+The homepage request forms use Vercel server functions. See [homepage and invitation setup](./SUPABASE_SETUP.md#homepage-and-invitations) and the [guide checklist](./FINAL_CHANGES_COVERAGE.md).
 
 ## Commands
 

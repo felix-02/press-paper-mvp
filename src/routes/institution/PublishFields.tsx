@@ -1,4 +1,3 @@
-import { useCategories } from "@/lib/useCategories";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
@@ -13,7 +12,6 @@ import {
 import { ReleaseFileList } from "@/components/release/ReleaseFiles";
 import {
   fileGroups,
-  MAX_CATEGORIES,
   type EditableAsset,
   type FileGroup,
 } from "@/lib/releaseAssets";
@@ -30,80 +28,6 @@ export function FieldLabel({
       <span>{children}</span>
       {hint && <small>{hint}</small>}
     </div>
-  );
-}
-
-export function CategoryField({
-  categories,
-  onChange,
-}: {
-  categories: string[];
-  onChange: (categories: string[]) => void;
-}) {
-  const choices = useCategories();
-  const [draft, setDraft] = useState("");
-  const add = () => {
-    const category = draft.trim().replace(/\s+/g, " ");
-    if (
-      category &&
-      categories.length < MAX_CATEGORIES &&
-      !categories.some((item) => item.toLowerCase() === category.toLowerCase())
-    ) {
-      onChange([...categories, category]);
-    }
-    setDraft("");
-  };
-  return (
-    <section>
-      <FieldLabel hint="Optional">
-        <label htmlFor="publish-category">Category</label>
-      </FieldLabel>
-      <div className="pp-publish-category pp-input">
-        {categories.map((category) => (
-          <span className="pp-publish-category-chip" key={category}>
-            {category}
-            <button
-              type="button"
-              onClick={() =>
-                onChange(categories.filter((item) => item !== category))
-              }
-              aria-label={`Remove category ${category}`}
-            >
-              <X size={12} />
-            </button>
-          </span>
-        ))}
-        <input
-          id="publish-category"
-          value={draft}
-          maxLength={40}
-          disabled={categories.length >= MAX_CATEGORIES}
-          placeholder={
-            categories.length >= MAX_CATEGORIES
-              ? "Category limit reached"
-              : "Add a category"
-          }
-          list="publish-category-suggestions"
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              add();
-            }
-          }}
-        />
-        <datalist id="publish-category-suggestions">
-          {choices.map((category) => (
-            <option value={category} key={category} />
-          ))}
-        </datalist>
-        {draft.trim() && categories.length < MAX_CATEGORIES && (
-          <button type="button" className="pp-btn pp-btn-outline" onClick={add}>
-            Add
-          </button>
-        )}
-      </div>
-    </section>
   );
 }
 

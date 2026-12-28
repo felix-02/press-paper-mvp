@@ -3,6 +3,7 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "crons": [{ "path": "/api/requests", "schedule": "15 6 * * *" }],
   "headers": [
     {
       "source": "/(.*)",
@@ -21,6 +22,6 @@
   "rewrites": [
     { "source": "/r/:id", "destination": "/api/r/:id" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/((?!api/|assets/|r/|uk-places\\.tsv$|uk-places-LICENSE\\.txt$|sitemap\\.xml$|robots\\.txt$|og\\.png$|favicon-32\\.png$|apple-touch-icon\\.png$).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|card-pictures/|r/|uk-places\\.tsv$|uk-places-LICENSE\\.txt$|sitemap\\.xml$|robots\\.txt$|og\\.png$|favicon-32\\.png$|apple-touch-icon\\.png$).*)", "destination": "/index.html" }
   ]
 }

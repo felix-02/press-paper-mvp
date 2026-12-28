@@ -1,5 +1,5 @@
 -- ============================================================================
--- PRESSPAPER - ALL MIGRATIONS (0001 -> 0028), IN ORDER, IN ONE FILE.
+-- PRESSPAPER - ALL MIGRATIONS (0001 -> 0030), IN ORDER, IN ONE FILE.
 -- For a new Presspaper database, paste this entire file into the Supabase SQL Editor.
 -- For an existing database, apply each pending file in supabase/migrations in order.
 -- After running, make yourself the platform admin (once):
@@ -5422,3 +5422,581 @@ end;
 $$;
 revoke all on function public.reader_ai_context(uuid,boolean) from public,anon;
 grant execute on function public.reader_ai_context(uuid,boolean) to authenticated;
+
+-- ////////////////////////////////////////////////////////////////////////
+-- 0029_topic_catalogue.sql
+-- ////////////////////////////////////////////////////////////////////////
+
+-- Upgrade the original eight labels without changing any historical release rows.
+alter table public.release_categories add column if not exists id text;
+alter table public.release_categories add column if not exists parent_id text;
+alter table public.release_categories add column if not exists retired boolean not null default false;
+update public.release_categories set id=lower(name) where id is null;
+alter table public.release_categories alter column id set not null;
+create unique index if not exists release_category_id on public.release_categories(id);
+
+-- Generated from src/data/categories.json by scripts/category-seed.mjs
+insert into public.release_categories (id,name,parent_id,retired) values
+  ('animals', 'Animals', null, false),
+  ('animal-health', 'Animal Health', 'animals', false),
+  ('animal-welfare', 'Animal Welfare', 'animals', false),
+  ('dog-control', 'Dog Control', 'animals', false),
+  ('horses', 'Horses', 'animals', false),
+  ('livestock', 'Livestock', 'animals', false),
+  ('pets', 'Pets', 'animals', false),
+  ('vets', 'Vets', 'animals', false),
+  ('wildlife', 'Wildlife', 'animals', false),
+  ('zoos-and-aquariums', 'Zoos and Aquariums', 'animals', false),
+  ('arts-and-culture', 'Arts and Culture', null, false),
+  ('archives', 'Archives', 'arts-and-culture', false),
+  ('art', 'Art', 'arts-and-culture', false),
+  ('broadcasting', 'Broadcasting', 'arts-and-culture', false),
+  ('dance', 'Dance', 'arts-and-culture', false),
+  ('design', 'Design', 'arts-and-culture', false),
+  ('festivals', 'Festivals', 'arts-and-culture', false),
+  ('film', 'Film', 'arts-and-culture', false),
+  ('heritage', 'Heritage', 'arts-and-culture', false),
+  ('libraries', 'Libraries', 'arts-and-culture', false),
+  ('literature', 'Literature', 'arts-and-culture', false),
+  ('museums', 'Museums', 'arts-and-culture', false),
+  ('music', 'Music', 'arts-and-culture', false),
+  ('regional-languages', 'Regional Languages', 'arts-and-culture', false),
+  ('theatre', 'Theatre', 'arts-and-culture', false),
+  ('business', 'Business', null, false),
+  ('company-results', 'Company Results', 'business', false),
+  ('competition', 'Competition', 'business', false),
+  ('hospitality', 'Hospitality', 'business', false),
+  ('insolvency', 'Insolvency', 'business', false),
+  ('intellectual-property', 'Intellectual Property', 'business', false),
+  ('licensing', 'Licensing', 'business', false),
+  ('manufacturing', 'Manufacturing', 'business', false),
+  ('mergers', 'Mergers', 'business', false),
+  ('procurement', 'Procurement', 'business', false),
+  ('professional-standards', 'Professional Standards', 'business', false),
+  ('retail', 'Retail', 'business', false),
+  ('small-business', 'Small Business', 'business', false),
+  ('trade', 'Trade', 'business', false),
+  ('communities', 'Communities', null, false),
+  ('allotments-and-gardens', 'Allotments and Gardens', 'communities', false),
+  ('cemeteries', 'Cemeteries', 'communities', false),
+  ('charities', 'Charities', 'communities', false),
+  ('co-operatives', 'Co-operatives', 'communities', false),
+  ('community-centres', 'Community Centres', 'communities', false),
+  ('community-funding', 'Community Funding', 'communities', false),
+  ('credit-unions', 'Credit Unions', 'communities', false),
+  ('food-banks', 'Food Banks', 'communities', false),
+  ('neighbourhood-services', 'Neighbourhood Services', 'communities', false),
+  ('poverty-and-hardship', 'Poverty and Hardship', 'communities', false),
+  ('volunteering', 'Volunteering', 'communities', false),
+  ('consumer-rights', 'Consumer Rights', null, false),
+  ('complaints-and-redress', 'Complaints and Redress', 'consumer-rights', false),
+  ('gambling-and-lotteries', 'Gambling and Lotteries', 'consumer-rights', false),
+  ('product-recalls', 'Product Recalls', 'consumer-rights', false),
+  ('product-safety', 'Product Safety', 'consumer-rights', false),
+  ('scams', 'Scams', 'consumer-rights', false),
+  ('trading-standards', 'Trading Standards', 'consumer-rights', false),
+  ('travel-refunds', 'Travel Refunds', 'consumer-rights', false),
+  ('crime-and-justice', 'Crime and Justice', null, false),
+  ('antisocial-behaviour', 'Antisocial Behaviour', 'crime-and-justice', false),
+  ('coroners', 'Coroners', 'crime-and-justice', false),
+  ('courts', 'Courts', 'crime-and-justice', false),
+  ('crime-prevention', 'Crime Prevention', 'crime-and-justice', false),
+  ('cyber-crime', 'Cyber Crime', 'crime-and-justice', false),
+  ('drug-crime', 'Drug Crime', 'crime-and-justice', false),
+  ('fraud', 'Fraud', 'crime-and-justice', false),
+  ('legal-aid', 'Legal Aid', 'crime-and-justice', false),
+  ('legal-services', 'Legal Services', 'crime-and-justice', false),
+  ('missing-people', 'Missing People', 'crime-and-justice', false),
+  ('policing', 'Policing', 'crime-and-justice', false),
+  ('prisons', 'Prisons', 'crime-and-justice', false),
+  ('probation', 'Probation', 'crime-and-justice', false),
+  ('prosecutions', 'Prosecutions', 'crime-and-justice', false),
+  ('public-inquiries', 'Public Inquiries', 'crime-and-justice', false),
+  ('tribunals', 'Tribunals', 'crime-and-justice', false),
+  ('victim-support', 'Victim Support', 'crime-and-justice', false),
+  ('witness-appeals', 'Witness Appeals', 'crime-and-justice', false),
+  ('youth-justice', 'Youth Justice', 'crime-and-justice', false),
+  ('defence-and-security', 'Defence and Security', null, false),
+  ('air-force', 'Air Force', 'defence-and-security', false),
+  ('army', 'Army', 'defence-and-security', false),
+  ('counter-terrorism', 'Counter Terrorism', 'defence-and-security', false),
+  ('cyber-security', 'Cyber Security', 'defence-and-security', false),
+  ('defence-equipment', 'Defence Equipment', 'defence-and-security', false),
+  ('military-exercises', 'Military Exercises', 'defence-and-security', false),
+  ('national-security', 'National Security', 'defence-and-security', false),
+  ('navy', 'Navy', 'defence-and-security', false),
+  ('reserves-and-cadets', 'Reserves and Cadets', 'defence-and-security', false),
+  ('veterans', 'Veterans', 'defence-and-security', false),
+  ('economy', 'Economy', null, false),
+  ('banking', 'Banking', 'economy', false),
+  ('cost-of-living', 'Cost of Living', 'economy', false),
+  ('credit-and-debt', 'Credit and Debt', 'economy', false),
+  ('economic-statistics', 'Economic Statistics', 'economy', false),
+  ('financial-regulation', 'Financial Regulation', 'economy', false),
+  ('inflation', 'Inflation', 'economy', false),
+  ('insurance', 'Insurance', 'economy', false),
+  ('interest-rates', 'Interest Rates', 'economy', false),
+  ('investment', 'Investment', 'economy', false),
+  ('mortgages', 'Mortgages', 'economy', false),
+  ('payments', 'Payments', 'economy', false),
+  ('public-finances', 'Public Finances', 'economy', false),
+  ('savings', 'Savings', 'economy', false),
+  ('tax', 'Tax', 'economy', false),
+  ('education', 'Education', null, false),
+  ('adult-learning', 'Adult Learning', 'education', false),
+  ('childcare', 'Childcare', 'education', false),
+  ('colleges', 'Colleges', 'education', false),
+  ('early-years', 'Early Years', 'education', false),
+  ('exams-and-results', 'Exams and Results', 'education', false),
+  ('home-education', 'Home Education', 'education', false),
+  ('qualifications', 'Qualifications', 'education', false),
+  ('school-admissions', 'School Admissions', 'education', false),
+  ('school-closures', 'School Closures', 'education', false),
+  ('school-inspections', 'School Inspections', 'education', false),
+  ('school-meals', 'School Meals', 'education', false),
+  ('school-transport', 'School Transport', 'education', false),
+  ('schools', 'Schools', 'education', false),
+  ('special-educational-needs', 'Special Educational Needs', 'education', false),
+  ('student-finance', 'Student Finance', 'education', false),
+  ('teaching', 'Teaching', 'education', false),
+  ('term-dates', 'Term Dates', 'education', false),
+  ('universities', 'Universities', 'education', false),
+  ('elections', 'Elections', null, false),
+  ('boundary-changes', 'Boundary Changes', 'elections', false),
+  ('by-elections', 'By-Elections', 'elections', false),
+  ('election-results', 'Election Results', 'elections', false),
+  ('party-funding', 'Party Funding', 'elections', false),
+  ('political-parties', 'Political Parties', 'elections', false),
+  ('polling-stations', 'Polling Stations', 'elections', false),
+  ('referendums', 'Referendums', 'elections', false),
+  ('voter-registration', 'Voter Registration', 'elections', false),
+  ('emergencies', 'Emergencies', null, false),
+  ('ambulance-services', 'Ambulance Services', 'emergencies', false),
+  ('coastguard', 'Coastguard', 'emergencies', false),
+  ('emergency-planning', 'Emergency Planning', 'emergencies', false),
+  ('evacuations', 'Evacuations', 'emergencies', false),
+  ('fire-safety', 'Fire Safety', 'emergencies', false),
+  ('fire-services', 'Fire Services', 'emergencies', false),
+  ('flood-warnings', 'Flood Warnings', 'emergencies', false),
+  ('heat-and-cold-alerts', 'Heat and Cold Alerts', 'emergencies', false),
+  ('industrial-sites', 'Industrial Sites', 'emergencies', false),
+  ('major-incidents', 'Major Incidents', 'emergencies', false),
+  ('mountain-rescue', 'Mountain Rescue', 'emergencies', false),
+  ('public-alerts', 'Public Alerts', 'emergencies', false),
+  ('severe-weather', 'Severe Weather', 'emergencies', false),
+  ('energy', 'Energy', null, false),
+  ('community-energy', 'Community Energy', 'energy', false),
+  ('electricity', 'Electricity', 'energy', false),
+  ('energy-bills', 'Energy Bills', 'energy', false),
+  ('energy-efficiency', 'Energy Efficiency', 'energy', false),
+  ('fuel-prices', 'Fuel Prices', 'energy', false),
+  ('gas', 'Gas', 'energy', false),
+  ('heat-networks', 'Heat Networks', 'energy', false),
+  ('hydrogen', 'Hydrogen', 'energy', false),
+  ('nuclear-power', 'Nuclear Power', 'energy', false),
+  ('oil', 'Oil', 'energy', false),
+  ('power-cuts', 'Power Cuts', 'energy', false),
+  ('renewable-energy', 'Renewable Energy', 'energy', false),
+  ('smart-meters', 'Smart Meters', 'energy', false),
+  ('environment', 'Environment', null, false),
+  ('air-quality', 'Air Quality', 'environment', false),
+  ('bathing-water', 'Bathing Water', 'environment', false),
+  ('biodiversity', 'Biodiversity', 'environment', false),
+  ('climate-change', 'Climate Change', 'environment', false),
+  ('coasts', 'Coasts', 'environment', false),
+  ('environmental-permits', 'Environmental Permits', 'environment', false),
+  ('flooding', 'Flooding', 'environment', false),
+  ('forests', 'Forests', 'environment', false),
+  ('marine-life', 'Marine Life', 'environment', false),
+  ('national-parks', 'National Parks', 'environment', false),
+  ('net-zero', 'Net Zero', 'environment', false),
+  ('noise', 'Noise', 'environment', false),
+  ('parks-and-green-spaces', 'Parks and Green Spaces', 'environment', false),
+  ('pollution', 'Pollution', 'environment', false),
+  ('public-rights-of-way', 'Public Rights of Way', 'environment', false),
+  ('rivers-and-lakes', 'Rivers and Lakes', 'environment', false),
+  ('weather-forecasts', 'Weather Forecasts', 'environment', false),
+  ('equality-and-rights', 'Equality and Rights', null, false),
+  ('accessibility', 'Accessibility', 'equality-and-rights', false),
+  ('childrens-rights', 'Children’s Rights', 'equality-and-rights', false),
+  ('data-protection', 'Data Protection', 'equality-and-rights', false),
+  ('disability-rights', 'Disability Rights', 'equality-and-rights', false),
+  ('equality', 'Equality', 'equality-and-rights', false),
+  ('freedom-of-information', 'Freedom of Information', 'equality-and-rights', false),
+  ('human-rights', 'Human Rights', 'equality-and-rights', false),
+  ('lgbtq-plus-rights', 'LGBTQ+ Rights', 'equality-and-rights', false),
+  ('race-equality', 'Race Equality', 'equality-and-rights', false),
+  ('whistleblowing', 'Whistleblowing', 'equality-and-rights', false),
+  ('womens-rights', 'Women’s Rights', 'equality-and-rights', false),
+  ('faith', 'Faith', null, false),
+  ('faith-communities', 'Faith Communities', 'faith', false),
+  ('faith-schools', 'Faith Schools', 'faith', false),
+  ('interfaith', 'Interfaith', 'faith', false),
+  ('places-of-worship', 'Places of Worship', 'faith', false),
+  ('religious-events', 'Religious Events', 'faith', false),
+  ('families', 'Families', null, false),
+  ('adoption-and-fostering', 'Adoption and Fostering', 'families', false),
+  ('bereavement', 'Bereavement', 'families', false),
+  ('births-and-deaths', 'Births and Deaths', 'families', false),
+  ('carers', 'Carers', 'families', false),
+  ('child-maintenance', 'Child Maintenance', 'families', false),
+  ('child-safeguarding', 'Child Safeguarding', 'families', false),
+  ('domestic-abuse', 'Domestic Abuse', 'families', false),
+  ('marriages', 'Marriages', 'families', false),
+  ('older-people', 'Older People', 'families', false),
+  ('parenting', 'Parenting', 'families', false),
+  ('young-people', 'Young People', 'families', false),
+  ('farming-and-food', 'Farming and Food', null, false),
+  ('crops', 'Crops', 'farming-and-food', false),
+  ('farm-payments', 'Farm Payments', 'farming-and-food', false),
+  ('fishing', 'Fishing', 'farming-and-food', false),
+  ('food-allergies', 'Food Allergies', 'farming-and-food', false),
+  ('food-hygiene', 'Food Hygiene', 'farming-and-food', false),
+  ('food-labelling', 'Food Labelling', 'farming-and-food', false),
+  ('food-recalls', 'Food Recalls', 'farming-and-food', false),
+  ('food-supply', 'Food Supply', 'farming-and-food', false),
+  ('land-management', 'Land Management', 'farming-and-food', false),
+  ('plant-health', 'Plant Health', 'farming-and-food', false),
+  ('rural-affairs', 'Rural Affairs', 'farming-and-food', false),
+  ('government', 'Government', null, false),
+  ('budgets', 'Budgets', 'government', false),
+  ('census', 'Census', 'government', false),
+  ('compensation-schemes', 'Compensation Schemes', 'government', false),
+  ('constituency-offices', 'Constituency Offices', 'government', false),
+  ('council-meetings', 'Council Meetings', 'government', false),
+  ('council-tax', 'Council Tax', 'government', false),
+  ('devolution', 'Devolution', 'government', false),
+  ('honours', 'Honours', 'government', false),
+  ('legislation', 'Legislation', 'government', false),
+  ('local-government', 'Local Government', 'government', false),
+  ('monarchy', 'Monarchy', 'government', false),
+  ('parliament', 'Parliament', 'government', false),
+  ('public-appointments', 'Public Appointments', 'government', false),
+  ('public-consultations', 'Public Consultations', 'government', false),
+  ('public-services', 'Public Services', 'government', false),
+  ('public-spending', 'Public Spending', 'government', false),
+  ('statistics', 'Statistics', 'government', false),
+  ('health', 'Health', null, false),
+  ('autism-and-learning-disabilities', 'Autism and Learning Disabilities', 'health', false),
+  ('blood-and-organ-donation', 'Blood and Organ Donation', 'health', false),
+  ('cancer', 'Cancer', 'health', false),
+  ('care-homes', 'Care Homes', 'health', false),
+  ('dementia', 'Dementia', 'health', false),
+  ('dentistry', 'Dentistry', 'health', false),
+  ('disease-outbreaks', 'Disease Outbreaks', 'health', false),
+  ('drugs-and-alcohol', 'Drugs and Alcohol', 'health', false),
+  ('eye-care', 'Eye Care', 'health', false),
+  ('gp-services', 'GP Services', 'health', false),
+  ('health-inspections', 'Health Inspections', 'health', false),
+  ('hospices', 'Hospices', 'health', false),
+  ('hospitals', 'Hospitals', 'health', false),
+  ('maternity', 'Maternity', 'health', false),
+  ('medical-devices', 'Medical Devices', 'health', false),
+  ('medicines', 'Medicines', 'health', false),
+  ('mental-health', 'Mental Health', 'health', false),
+  ('nhs', 'NHS', 'health', false),
+  ('pharmacies', 'Pharmacies', 'health', false),
+  ('public-health', 'Public Health', 'health', false),
+  ('screening', 'Screening', 'health', false),
+  ('sexual-health', 'Sexual Health', 'health', false),
+  ('smoking', 'Smoking', 'health', false),
+  ('social-care', 'Social Care', 'health', false),
+  ('vaccinations', 'Vaccinations', 'health', false),
+  ('waiting-times', 'Waiting Times', 'health', false),
+  ('housing', 'Housing', null, false),
+  ('building-safety', 'Building Safety', 'housing', false),
+  ('damp-and-repairs', 'Damp and Repairs', 'housing', false),
+  ('home-buying', 'Home Buying', 'housing', false),
+  ('homelessness', 'Homelessness', 'housing', false),
+  ('house-prices', 'House Prices', 'housing', false),
+  ('leasehold', 'Leasehold', 'housing', false),
+  ('new-homes', 'New Homes', 'housing', false),
+  ('private-renting', 'Private Renting', 'housing', false),
+  ('social-housing', 'Social Housing', 'housing', false),
+  ('supported-housing', 'Supported Housing', 'housing', false),
+  ('infrastructure', 'Infrastructure', null, false),
+  ('bridges-and-tunnels', 'Bridges and Tunnels', 'infrastructure', false),
+  ('building-control', 'Building Control', 'infrastructure', false),
+  ('construction', 'Construction', 'infrastructure', false),
+  ('dams-and-reservoirs', 'Dams and Reservoirs', 'infrastructure', false),
+  ('engineering-works', 'Engineering Works', 'infrastructure', false),
+  ('land-and-property', 'Land and Property', 'infrastructure', false),
+  ('major-projects', 'Major Projects', 'infrastructure', false),
+  ('planning-applications', 'Planning Applications', 'infrastructure', false),
+  ('planning-policy', 'Planning Policy', 'infrastructure', false),
+  ('post-and-parcels', 'Post and Parcels', 'infrastructure', false),
+  ('quarries-and-mines', 'Quarries and Mines', 'infrastructure', false),
+  ('regeneration', 'Regeneration', 'infrastructure', false),
+  ('street-lighting', 'Street Lighting', 'infrastructure', false),
+  ('town-centres', 'Town Centres', 'infrastructure', false),
+  ('international', 'International', null, false),
+  ('consular-services', 'Consular Services', 'international', false),
+  ('embassies', 'Embassies', 'international', false),
+  ('foreign-policy', 'Foreign Policy', 'international', false),
+  ('humanitarian-aid', 'Humanitarian Aid', 'international', false),
+  ('international-development', 'International Development', 'international', false),
+  ('sanctions', 'Sanctions', 'international', false),
+  ('travel-advice', 'Travel Advice', 'international', false),
+  ('treaties', 'Treaties', 'international', false),
+  ('migration-and-borders', 'Migration and Borders', null, false),
+  ('asylum', 'Asylum', 'migration-and-borders', false),
+  ('border-control', 'Border Control', 'migration-and-borders', false),
+  ('citizenship', 'Citizenship', 'migration-and-borders', false),
+  ('customs', 'Customs', 'migration-and-borders', false),
+  ('immigration', 'Immigration', 'migration-and-borders', false),
+  ('passports', 'Passports', 'migration-and-borders', false),
+  ('refugees', 'Refugees', 'migration-and-borders', false),
+  ('visas', 'Visas', 'migration-and-borders', false),
+  ('science-and-research', 'Science and Research', null, false),
+  ('earth-science', 'Earth Science', 'science-and-research', false),
+  ('engineering', 'Engineering', 'science-and-research', false),
+  ('medical-research', 'Medical Research', 'science-and-research', false),
+  ('ocean-science', 'Ocean Science', 'science-and-research', false),
+  ('research-funding', 'Research Funding', 'science-and-research', false),
+  ('social-research', 'Social Research', 'science-and-research', false),
+  ('space', 'Space', 'science-and-research', false),
+  ('weather-and-climate-science', 'Weather and Climate Science', 'science-and-research', false),
+  ('sport-and-leisure', 'Sport and Leisure', null, false),
+  ('anti-doping', 'Anti-Doping', 'sport-and-leisure', false),
+  ('athletics', 'Athletics', 'sport-and-leisure', false),
+  ('basketball', 'Basketball', 'sport-and-leisure', false),
+  ('boxing', 'Boxing', 'sport-and-leisure', false),
+  ('cricket', 'Cricket', 'sport-and-leisure', false),
+  ('cycling-events', 'Cycling Events', 'sport-and-leisure', false),
+  ('football', 'Football', 'sport-and-leisure', false),
+  ('golf', 'Golf', 'sport-and-leisure', false),
+  ('grassroots-sport', 'Grassroots Sport', 'sport-and-leisure', false),
+  ('gymnastics', 'Gymnastics', 'sport-and-leisure', false),
+  ('hockey', 'Hockey', 'sport-and-leisure', false),
+  ('horse-racing', 'Horse Racing', 'sport-and-leisure', false),
+  ('leisure-centres', 'Leisure Centres', 'sport-and-leisure', false),
+  ('motorsport', 'Motorsport', 'sport-and-leisure', false),
+  ('netball', 'Netball', 'sport-and-leisure', false),
+  ('olympics-and-paralympics', 'Olympics and Paralympics', 'sport-and-leisure', false),
+  ('rugby', 'Rugby', 'sport-and-leisure', false),
+  ('sailing', 'Sailing', 'sport-and-leisure', false),
+  ('sports-fixtures-and-results', 'Sports Fixtures and Results', 'sport-and-leisure', false),
+  ('sports-governance', 'Sports Governance', 'sport-and-leisure', false),
+  ('swimming', 'Swimming', 'sport-and-leisure', false),
+  ('tennis', 'Tennis', 'sport-and-leisure', false),
+  ('winter-sports', 'Winter Sports', 'sport-and-leisure', false),
+  ('womens-sport', 'Women’s Sport', 'sport-and-leisure', false),
+  ('technology', 'Technology', null, false),
+  ('artificial-intelligence', 'Artificial Intelligence', 'technology', false),
+  ('broadband', 'Broadband', 'technology', false),
+  ('data-breaches', 'Data Breaches', 'technology', false),
+  ('data-centres', 'Data Centres', 'technology', false),
+  ('digital-identity', 'Digital Identity', 'technology', false),
+  ('digital-services', 'Digital Services', 'technology', false),
+  ('mobile-networks', 'Mobile Networks', 'technology', false),
+  ('online-safety', 'Online Safety', 'technology', false),
+  ('radio-and-tv-signal', 'Radio and TV Signal', 'technology', false),
+  ('service-outages', 'Service Outages', 'technology', false),
+  ('telecoms', 'Telecoms', 'technology', false),
+  ('tourism-and-events', 'Tourism and Events', null, false),
+  ('beaches', 'Beaches', 'tourism-and-events', false),
+  ('ceremonies', 'Ceremonies', 'tourism-and-events', false),
+  ('community-events', 'Community Events', 'tourism-and-events', false),
+  ('markets-and-fairs', 'Markets and Fairs', 'tourism-and-events', false),
+  ('public-holidays', 'Public Holidays', 'tourism-and-events', false),
+  ('remembrance', 'Remembrance', 'tourism-and-events', false),
+  ('tourism', 'Tourism', 'tourism-and-events', false),
+  ('visitor-attractions', 'Visitor Attractions', 'tourism-and-events', false),
+  ('transport', 'Transport', null, false),
+  ('air-travel', 'Air Travel', 'transport', false),
+  ('airports', 'Airports', 'transport', false),
+  ('buses', 'Buses', 'transport', false),
+  ('canals', 'Canals', 'transport', false),
+  ('cycling', 'Cycling', 'transport', false),
+  ('driving-licences', 'Driving Licences', 'transport', false),
+  ('e-scooters', 'E-Scooters', 'transport', false),
+  ('electric-vehicles', 'Electric Vehicles', 'transport', false),
+  ('fares-and-tickets', 'Fares and Tickets', 'transport', false),
+  ('ferries', 'Ferries', 'transport', false),
+  ('freight', 'Freight', 'transport', false),
+  ('parking', 'Parking', 'transport', false),
+  ('ports', 'Ports', 'transport', false),
+  ('rail', 'Rail', 'transport', false),
+  ('road-closures', 'Road Closures', 'transport', false),
+  ('road-safety', 'Road Safety', 'transport', false),
+  ('road-tolls-and-charges', 'Road Tolls and Charges', 'transport', false),
+  ('roadworks', 'Roadworks', 'transport', false),
+  ('taxis', 'Taxis', 'transport', false),
+  ('trams-and-metro', 'Trams and Metro', 'transport', false),
+  ('vehicle-recalls', 'Vehicle Recalls', 'transport', false),
+  ('walking', 'Walking', 'transport', false),
+  ('water-and-waste', 'Water and Waste', null, false),
+  ('bin-collections', 'Bin Collections', 'water-and-waste', false),
+  ('drinking-water', 'Drinking Water', 'water-and-waste', false),
+  ('drought', 'Drought', 'water-and-waste', false),
+  ('hosepipe-bans', 'Hosepipe Bans', 'water-and-waste', false),
+  ('litter-and-fly-tipping', 'Litter and Fly-Tipping', 'water-and-waste', false),
+  ('recycling', 'Recycling', 'water-and-waste', false),
+  ('recycling-centres', 'Recycling Centres', 'water-and-waste', false),
+  ('sewage', 'Sewage', 'water-and-waste', false),
+  ('water-bills', 'Water Bills', 'water-and-waste', false),
+  ('water-quality', 'Water Quality', 'water-and-waste', false),
+  ('water-supply', 'Water Supply', 'water-and-waste', false),
+  ('work-and-benefits', 'Work and Benefits', null, false),
+  ('apprenticeships', 'Apprenticeships', 'work-and-benefits', false),
+  ('benefits', 'Benefits', 'work-and-benefits', false),
+  ('employment-rights', 'Employment Rights', 'work-and-benefits', false),
+  ('health-and-safety-at-work', 'Health and Safety at Work', 'work-and-benefits', false),
+  ('job-market', 'Job Market', 'work-and-benefits', false),
+  ('minimum-wage', 'Minimum Wage', 'work-and-benefits', false),
+  ('pensions', 'Pensions', 'work-and-benefits', false),
+  ('redundancies', 'Redundancies', 'work-and-benefits', false),
+  ('skills-and-training', 'Skills and Training', 'work-and-benefits', false),
+  ('state-pension', 'State Pension', 'work-and-benefits', false),
+  ('strikes', 'Strikes', 'work-and-benefits', false),
+  ('trade-unions', 'Trade Unions', 'work-and-benefits', false),
+  ('universal-credit', 'Universal Credit', 'work-and-benefits', false),
+  ('workplace-pensions', 'Workplace Pensions', 'work-and-benefits', false)
+on conflict(id) do update set name=excluded.name, parent_id=excluded.parent_id, retired=excluded.retired;
+
+-- Existing interests were names. Keep the same choices and their order.
+update public.reader_preferences p set interests=array(
+  select coalesce(c.id,t.label) from unnest(p.interests) with ordinality t(label,n)
+  left join public.release_categories c on c.name=t.label order by t.n
+) where exists (select 1 from public.release_categories c where c.name=any(p.interests) and c.name<>c.id);
+
+create or replace function public.valid_topic_ids(ids text[]) returns boolean
+language sql stable set search_path='' as $$
+  select cardinality(ids) = count(distinct c.id)
+    and not coalesce(bool_or(c.parent_id=any(ids)),false)
+  from public.release_categories c where c.id=any(ids) and not c.retired
+$$;
+revoke all on function public.valid_topic_ids(text[]) from public,anon;
+grant execute on function public.valid_topic_ids(text[]) to authenticated;
+drop policy if exists own_preferences on public.reader_preferences;
+create policy own_preferences on public.reader_preferences for all to authenticated
+  using (user_id = auth.uid() and public.is_account_active(auth.uid()))
+  with check (user_id = auth.uid() and public.is_account_active(auth.uid())
+    and exists (select 1 from public.profiles where id=auth.uid() and role='individual')
+    and public.valid_topic_ids(interests));
+
+-- Only check author edits. View updates, moderation, and already scheduled
+-- releases reaching their original publication time must continue to work.
+create or replace function public.check_release_topics() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare
+  label text;
+  canonical text;
+  kept text[] := '{}';
+  chosen text[] := '{}';
+  previous jsonb := '[]';
+begin
+  if tg_op='UPDATE' then
+    previous := coalesce(old.extras->'categories','[]');
+    if old.status='Scheduled' and new.status='Published'
+        and row(new.heading,new.subheading,new.body,new.type,new.extras) is not distinct from
+            row(old.heading,old.subheading,old.body,old.type,old.extras) then return new; end if;
+  end if;
+  for label in select jsonb_array_elements_text(new.extras->'categories') loop
+    select c.id into canonical from public.release_categories c
+      where not c.retired and (c.id=label or lower(c.name)=lower(trim(label))) limit 1;
+    if canonical is null then
+      -- An old, unlisted tag can be kept or removed but never newly added.
+      if label is null or not (previous ? label) or label=any(kept) then
+        raise exception 'Invalid category' using errcode='23514';
+      end if;
+      kept := array_append(kept,label);
+    else
+      chosen := array_append(chosen,canonical);
+      kept := array_append(kept,canonical);
+    end if;
+  end loop;
+  if cardinality(kept)>5 or not public.valid_topic_ids(chosen) then
+    raise exception 'Invalid category selection' using errcode='23514';
+  end if;
+  if new.status in ('Published','Scheduled') and cardinality(chosen)=0 then
+    raise exception 'Choose at Least One Category' using errcode='23514';
+  end if;
+  if new.extras is not null then
+    new.extras := jsonb_set(new.extras,'{categories}',to_jsonb(kept));
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.check_release_topics() from public,anon,authenticated;
+drop trigger if exists release_topic_check on public.releases;
+create trigger release_topic_check before insert or update of heading,subheading,body,type,status,extras
+  on public.releases for each row execute function public.check_release_topics();
+
+-- ////////////////////////////////////////////////////////////////////////
+-- 0030_institution_requests.sql
+-- ////////////////////////////////////////////////////////////////////////
+
+-- Public request forms are separate from authentication. The service key
+-- is only used by the server. No application account can read the inbox.
+create table if not exists public.institution_requests (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('account','brochure')),
+  institution text not null check (length(trim(institution)) between 1 and 254),
+  category text not null,
+  website text,
+  name text not null check (length(trim(name)) between 1 and 254),
+  email text not null,
+  created_at timestamptz not null default now(),
+  notified_at timestamptz,
+  last_attempt timestamptz,
+  check ((kind='account' and website is not null) or (kind='brochure' and website is null))
+);
+create index if not exists pending_request_emails on public.institution_requests (last_attempt nulls first) where notified_at is null;
+alter table public.institution_requests enable row level security;
+revoke all on public.institution_requests from public,anon,authenticated;
+grant insert,select,update on public.institution_requests to service_role;
+
+create table if not exists public.request_limits (
+  visitor text primary key,
+  start_time timestamptz not null,
+  attempts int not null
+);
+alter table public.request_limits enable row level security;
+revoke all on public.request_limits from public,anon,authenticated;
+
+create or replace function public.allow_public_request(visitor_key text) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare
+  allowed boolean;
+begin
+  delete from public.request_limits where start_time < now()-interval '15 minutes';
+  insert into public.request_limits as limits (visitor,start_time,attempts) values(visitor_key,now(),1)
+    on conflict(visitor) do update set attempts=limits.attempts+1 where limits.attempts<8
+    returning true into allowed;
+  return coalesce(allowed,false);
+end;
+$$;
+revoke all on function public.allow_public_request(text) from public,anon,authenticated;
+grant execute on function public.allow_public_request(text) to service_role;
+
+-- Keep Supabase email signups enabled for invited accounts only. Authorisation
+-- still happens through the normal confirmed-email acceptance functions.
+create or replace function public.require_signup_invitation() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare
+  token_digest text;
+begin
+  -- Preserve the privileged, SQL-only bootstrap_accounts script.
+  if current_setting('role',true)='postgres'
+    or (session_user in ('postgres','supabase_admin') and current_setting('role',true)='none') then
+    return new;
+  end if;
+  token_digest := encode(sha256(convert_to(new.raw_user_meta_data->>'invite_token','UTF8')),'hex');
+  new.raw_user_meta_data := new.raw_user_meta_data - 'invite_token';
+  if not exists (
+    select 1 from public.platform_invites i where i.token_hash=token_digest
+      and i.consumed_at is null and i.expires_at>now() and lower(i.email)=lower(new.email)
+    union all
+    select 1 from public.org_invites i where i.token_hash=token_digest
+      and i.status='pending' and i.consumed_at is null and i.expires_at>now() and lower(i.email)=lower(new.email)
+  ) then
+    raise exception 'A valid invitation is required.' using errcode='42501';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.require_signup_invitation() from public,anon,authenticated;
+drop trigger if exists presspaper_signup_guard on auth.users;
+create trigger presspaper_signup_guard before insert on auth.users
+  for each row execute function public.require_signup_invitation();

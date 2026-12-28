@@ -2,7 +2,7 @@
 
 ## 1. Apply the schema
 
-For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0028` in order.
+For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0030` in order.
 
 For an existing project, apply only the individual files after its current migration version, in order. If an institute sees `permission denied for function valid_release_extras`, run [0025_release_extras_permissions.sql](./supabase/migrations/0025_release_extras_permissions.sql) by itself in the Supabase SQL Editor.
 
@@ -33,6 +33,32 @@ having count(*) > 1;
 
 The migration intentionally stops if this query returns rows.
 
+## Homepage and invitations
+
+For an existing database already at 0028, apply these files in order on the test project. The combined setup file is for a new database only.
+
+1. [0029_topic_catalogue.sql](./supabase/migrations/0029_topic_catalogue.sql) adds the subject IDs and hierarchy, converts existing interest labels, and checks release and interest selections. This preserves old posts. An author editing a published release without categories must select one. Drafts may have none.
+2. [0030_institution_requests.sql](./supabase/migrations/0030_institution_requests.sql) adds private request storage, a server rate limit and a signup guard. Deploy the matching invitation client in the same rollout. Older clients do not send the invite token.
+
+Keep Supabase email registration enabled for invitations. The database checks the invited email and token against a pending team invitation or an active platform invitation. The existing confirmed-email acceptance flow still controls membership. Public requests create no password, account or invitation. Existing users sign in at `/login`. Use the privileged SQL bootstrap for the first administrator.
+
+Set these variables in the test Vercel project for the server function. Use the same Resend account and segment as the original landing page. Never expose the service key or Resend and cron secrets through a `VITE_` variable.
+
+| Variable | Purpose |
+|---|---|
+| `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` | Existing project and public client configuration |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server access to the rate limit and private request inbox |
+| `RESEND_API_KEY` | Contact list access and staff email delivery |
+| `RESEND_SEGMENT_ID` | Existing contact segment, with `RESEND_AUDIENCE_ID` as the legacy fallback |
+| `CONTACT_TO_EMAIL` and `FROM_EMAIL` | Existing Contact inbox and verified sender |
+| `CRON_SECRET` | Bearer secret for the daily retry job |
+
+Run `vercel dev` for local function testing where the Vercel CLI and test credentials are configured. The standalone Vite server serves the frontend only. The test deployment is intended for `press-paper-mvp.vercel.app`. Use an isolated test database before enabling invite-only registration. Do not deploy to the public domain until Presspaper approves the policies and verifies all three test submissions.
+
+A request saves to `public.institution_requests` before notification. Filter by `kind = 'account'` or `kind = 'brochure'` in the privileged database console. Staff can reply directly to the submitter. No welcome or brochure is sent automatically. Pending notifications have a null `notified_at`. The Vercel cron calls `GET /api/requests` with its bearer secret daily at 06:15 UTC, processing up to 20 pending rows per run. Monitor the queue for undelivered requests. Get Updates writes to the existing Resend list and never creates a Presspaper login.
+
+For future topic changes edit `src/data/categories.json`, retaining existing IDs. Set `retired` to true to withdraw a category. Run `node scripts/category-seed.mjs` and save the generated SQL as the next data migration. The two-level topic catalogue is independent of the 24 institution types on the homepage and the institution’s own profile category.
+
 ## 2. Bootstrap the global super admin
 
 The fastest path is [scripts/bootstrap_accounts.sql](./scripts/bootstrap_accounts.sql): edit the emails/password at the top if needed and run it in the SQL Editor. It idempotently creates (or repairs) a confirmed super-admin account, a normal reader account, and a verified institution owner — ready to sign in immediately. Change the bootstrap password after first login.
@@ -49,7 +75,7 @@ where id = '<confirmed-auth-user-uuid>';
 
 Do not expose a browser endpoint that changes `is_admin`. Super-admin accounts are protected from browser moderation, and an admin cannot archive or ban itself.
 
-The administrator signs in at `/admin/login`. The application keeps that session in the standalone platform console and redirects it away from organisation and reader workspaces.
+The administrator uses the shared `/login` form. The legacy `/admin/login` address redirects there. The application keeps that session in the standalone platform console and redirects it away from organisation and reader workspaces.
 
 ## 3. Configure Auth
 

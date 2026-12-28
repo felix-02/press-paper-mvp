@@ -1,3 +1,5 @@
+import { topicId, topicMatches } from "@/lib/useCategories";
+import { useReader } from "./ReaderSession";
 import { Link } from "react-router-dom";
 import { InstitutionMark } from "@/components/brand/InstitutionMark";
 import { Verified } from "@/components/primitives/Bits";
@@ -10,6 +12,7 @@ import type { Release } from "@/types";
 export function Follow({ slug }: { slug: string }) {
   const following = useAppStore(s => s.followedSlugs.has(slug));
   const toggle = useAppStore(s => s.toggleFollow);
+  if (!useReader()) return <button className="pp-btn pp-btn-outline rd-follow" aria-disabled="true">Follow</button>;
   return <button className="pp-btn pp-btn-outline rd-follow" aria-pressed={following}
     onClick={() => toggle(slug)}>{following ? "Following" : "Follow"}</button>;
 }
@@ -29,9 +32,9 @@ export function localTo(org: Institution | undefined, details: ReaderDetails) {
   return !!city && normal(org?.location?.split(",")[0] ?? "") === normal(city);
 }
 export function topicsByOrg(directory: Organisation[], releases: Release[]) {
-  const map = new Map(directory.map(org => [org.slug, new Set([normal(org.category ?? "")])]));
+  const map = new Map(directory.map(org => [org.slug, new Set<string>()]));
   for (const release of releases) {
-    for (const tag of tagsOf(release)) map.get(release.institutionSlug)?.add(normal(tag));
+    for (const tag of tagsOf(release)) map.get(release.institutionSlug)?.add(topicId(tag));
   }
   return map;
 }
@@ -39,8 +42,9 @@ export function topicsByOrg(directory: Organisation[], releases: Release[]) {
 export function Suggestions({ orgs, details, topics, category, limit }: {
   orgs: Organisation[]; details: ReaderDetails; topics: Map<string, Set<string>>; category?: string; limit: number;
 }) {
-  const rank = (org: Organisation) => category ? 0 : details.interests.some(c => topics.get(org.slug)?.has(normal(c))) ? 2 : Number(localTo(org, details));
-  const picks = orgs.filter(org => !category || topics.get(org.slug)?.has(normal(category)))
+  const matches = (org:Organisation, id:string) => [...topics.get(org.slug) ?? []].some(tag => topicMatches(id,tag));
+  const rank = (org: Organisation) => category ? 0 : details.interests.some(c => matches(org,c)) ? 2 : Number(localTo(org, details));
+  const picks = orgs.filter(org => !category || matches(org,category))
     .sort((a,b) => rank(b) - rank(a) || b.followersCount - a.followersCount || a.name.localeCompare(b.name)).slice(0, limit);
   if (!picks.length) return null;
   return <section className="rd-suggestions">

@@ -1,3 +1,4 @@
+import { topicName } from "./useCategories";
 import type { ReleaseRow } from "@/lib/supabase";
 import type { Release, MediaScene, ReleaseStatus, Institution } from "@/types";
 import { readReleaseExtras } from "@/lib/releaseAssets";
@@ -23,20 +24,6 @@ function dateLabel(iso: string | null): string {
 function timeLabel(iso: string | null): string {
   if (!iso) return "";
   return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
-
-function inferredTags(row: ReleaseRow): string[] {
-  const text = `${row.heading} ${row.subheading ?? ""} ${row.body ?? ""}`.toLowerCase();
-  const rules: [RegExp, string][] = [
-    [/econom|financ|budget|bank|invest|employment|labour/, "Economy"],
-    [/climate|environment|energy|sustainab|net zero|nature/, "Environment"],
-    [/health|care|hospital|wellbeing/, "Health"],
-    [/education|school|university|skills|qualification/, "Education"],
-    [/technology|digital|cyber|online|data/, "Technology"],
-    [/transport|infrastructure|rail|road/, "Infrastructure"],
-  ];
-  const matches = rules.filter(([pattern]) => pattern.test(text)).map(([, label]) => label);
-  return matches.length ? matches.slice(0, 3) : [row.type];
 }
 
 /** Compact number label, e.g. 1234 → "1.2K". */
@@ -85,7 +72,7 @@ export function rowToRelease(row: ReleaseRow): Release {
     publishedDate: row.status === "Published" ? dateLabel(stamp) : row.status,
     publishedTime: timeLabel(row.published_at),
     scene: row.scene as MediaScene,
-    tags: extras?.categories ?? inferredTags(row),
+    tags: extras?.categories.map(topicName) ?? [],
     extras: extras ?? undefined,
     views: formatCount(row.views ?? 0),
     comments: formatCount(row.comments_count ?? 0),

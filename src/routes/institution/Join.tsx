@@ -145,7 +145,7 @@ export function JoinOrg() {
           </p>
           <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
             <Link to={withNext("/login", `/join/${encodeURIComponent(token)}`)} className="pp-btn pp-btn-outline" style={{ flex: 1, justifyContent: "center" }}>Log in</Link>
-            <Link to={withNext("/signup", `/join/${encodeURIComponent(token)}`)} className="pp-btn pp-btn-primary" style={{ flex: 1, justifyContent: "center" }}>Sign up</Link>
+            <Link to={withNext("/invite-signup", `/join/${encodeURIComponent(token)}`)} className="pp-btn pp-btn-primary" style={{ flex: 1, justifyContent: "center" }}>Create account</Link>
           </div>
         </>
       )}

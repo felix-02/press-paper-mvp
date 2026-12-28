@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Building2, ArrowRight, AlertCircle, MailCheck } from "lucide-react";
 import {
   AuthLayout,
@@ -26,6 +26,8 @@ export function SignUp() {
   const [loading, setLoading] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState(false);
 
+  if (!isSensitiveRedirect(next)) return <Navigate to="/create-account" replace />;
+
   const submit = async () => {
     if (loading) return;
     setError(null);
@@ -43,6 +45,7 @@ export function SignUp() {
     setLoading(true);
     const { error: err, needsConfirmation } = await signUp({
       email: email.trim(),
+      inviteToken: next?.split(/[?#]/)[0].split("/")[2],
       password,
       role: "individual",
       fullName: fullName.trim(),
@@ -178,17 +181,7 @@ export function SignUp() {
                 style={{ flexShrink: 0, marginTop: 1, opacity: 0.7 }}
                 aria-hidden="true"
               />
-              <span>
-                Are you an organisation? Institution accounts are invite-only to
-                protect against impersonation.{" "}
-                <a
-                  href="mailto:info@presspaper.ai?subject=Institution%20access%20request"
-                  style={{ color: "var(--blue)" }}
-                >
-                  Request access
-                </a>{" "}
-                and we'll send an invite to your official email.
-              </span>
+              <span>Use the email address that received your invitation.</span>
             </div>
           </div>
 

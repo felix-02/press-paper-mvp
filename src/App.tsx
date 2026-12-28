@@ -1,3 +1,5 @@
+import { InstitutionRequest } from "@/routes/public/InstitutionRequest";
+import { LockedReport, proLocked } from "@/components/dashboard/Pro";
 import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Route, Navigate, useSearchParams, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEffect } from "react";
 import { ToastHost } from "@/components/primitives/ToastHost";
@@ -19,7 +21,7 @@ import { Contact } from "@/routes/public/Contact";
 
 // Individual
 import { Home } from "@/routes/individual/Home";
-import { Explore, Directory } from "@/routes/individual/Explore";
+import { Explore, Directory, AllCategories } from "@/routes/individual/Explore";
 import { Saved } from "@/routes/individual/Saved";
 import { Profile as IndividualProfile } from "@/routes/individual/Profile";
 import { InstitutionPublic } from "@/routes/individual/InstitutionPublic";
@@ -137,14 +139,17 @@ function ReaderPage({ page }: { page: "contact" | "help" | "institution" }) {
   const individual = profile?.role === "individual";
   if (page === "contact") return individual ? <InstitutionContact individual /> : <Contact />;
   if (page === "help") return individual ? <Navigate replace to="/contact" /> : <Help />;
-  return individual ? <ReaderInstitution /> : <InstitutionPublic />;
+  return individual || profile?.role === "institution" ? <ReaderInstitution /> : <InstitutionPublic />;
 }
 
 const router = createBrowserRouter(createRoutesFromElements(
   <Route element={<Workspace />}>
     {/* Public (pure-black marketing + auth) — open */}
     <Route path="/" element={<Landing />} />
-    <Route path="/signup" element={<SignUp />} />
+    <Route path="/signup" element={<Navigate to="/create-account" replace />} />
+    <Route path="/create-account" element={<InstitutionRequest key="account" />} />
+    <Route path="/request-brochure" element={<InstitutionRequest key="brochure" brochure />} />
+    <Route path="/invite-signup" element={<SignUp />} />
     <Route path="/login" element={<Login />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/admin/login" element={<Navigate to="/login" replace />} />
@@ -155,6 +160,7 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route element={<ProtectedRoute role="individual"><Outlet /></ProtectedRoute>}>
         <Route path="/home" element={<Home />} />
         <Route path="/explore" element={<Explore />} />
+        <Route path="/explore/categories" element={<AllCategories />} />
         <Route path="/explore/institutions" element={<Directory />} />
         <Route path="/saved" element={<Saved />} />
         <Route path="/watchlists" element={<Watchlists />} />
@@ -176,8 +182,8 @@ const router = createBrowserRouter(createRoutesFromElements(
     <Route path="/inst/publish" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Publish /></ActiveInstitutionRoute></ProtectedRoute>} />
     <Route path="/inst/publish/:id" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Publish /></ActiveInstitutionRoute></ProtectedRoute>} />
     <Route path="/inst/releases" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Releases /></ActiveInstitutionRoute></ProtectedRoute>} />
-    <Route path="/inst/analytics" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Analytics /></ActiveInstitutionRoute></ProtectedRoute>} />
-    <Route path="/inst/audience" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><Audience /></ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/analytics" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute>{proLocked ? <LockedReport name="Analytics" /> : <Analytics />}</ActiveInstitutionRoute></ProtectedRoute>} />
+    <Route path="/inst/audience" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute>{proLocked ? <LockedReport name="Audience" /> : <Audience />}</ActiveInstitutionRoute></ProtectedRoute>} />
     <Route path="/inst/profile" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionProfile /></ActiveInstitutionRoute></ProtectedRoute>} />
     <Route path="/inst/contact" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionContact /></ActiveInstitutionRoute></ProtectedRoute>} />
     <Route path="/inst/settings" element={<ProtectedRoute role="institution"><ActiveInstitutionRoute><InstitutionSettings /></ActiveInstitutionRoute></ProtectedRoute>} />

@@ -1,8 +1,7 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { ArrowRight, Check, Clock, Lock, Mail, Send, ShieldCheck } from "lucide-react";
 import { PrelaunchFooter, PrelaunchHeader } from "@/components/landing/PrelaunchChrome";
 import { sendContactMessage, type ContactMessage } from "@/lib/contact";
-import { useTheme } from "@/lib/useTheme";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type ContactStatus = "idle" | "loading" | "success" | "error";
@@ -85,7 +84,7 @@ function ContactForm() {
 
           <label className="pp-contact-agree">
             <input type="checkbox" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
-            <span>I agree to the <a href="#">privacy policy</a> and <a href="#">cookie policy</a>.</span>
+            <span>I agree to the <a href="#privacy">privacy policy</a> and <a href="#cookie">cookie policy</a>.</span>
           </label>
 
           {status === "error" && <span className="pp-contact-error" role="alert">{error}</span>}
@@ -100,15 +99,9 @@ function ContactForm() {
 }
 
 export function Contact() {
-  const { resolvedTheme, toggle } = useTheme();
-
-  useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#0a0a0a" : "#ffffff");
-  }, [resolvedTheme]);
-
   return (
-    <div className="pp-prelaunch" data-theme={resolvedTheme}>
-      <PrelaunchHeader theme={resolvedTheme} onToggleTheme={toggle} />
+    <div className="pp-prelaunch" data-theme="light">
+      <PrelaunchHeader />
       <main className="pp-contact-main">
         <div className="pp-prelaunch-container pp-contact-grid">
           <section className="pp-contact-info">

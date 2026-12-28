@@ -304,3 +304,42 @@
   .rd-post-rail,.rd-post-actions,.rd-back { display: none !important; }
   .rd-post-layout,.rd-post { display: block; }
 }
+
+.rd-tags { font-size: 12px; }
+.rd-tags > * { line-height: 16px; }
+.rd-tags a:hover,.rd-topic-index a:hover { text-decoration: underline; }
+.rd-main-topics a { border: 1px solid var(--border-strong); background: var(--surface-1); }
+.rd-main-topics > * { min-height:36px; }
+.pp-app-content > .rd-main-topics:has(+ .rd-sub-topics) { margin-bottom: 12px; }
+.rd-sub-topics > button { font-size: 12px; padding: 5px 12px; min-height: 31px; }
+.rd-sub-topics > button[aria-pressed="true"] { background: var(--surface-2); color:var(--text); font-weight:600; }
+.rd-topic-index { columns:4; column-gap:18px; }
+.rd-topic-index .pp-card { break-inside:avoid; padding:20px 22px; margin-bottom:18px; }
+.rd-topic-index h2 { margin:0 0 8px; font-size:16px; }
+.rd-topic-index section > a { display:block; line-height:1.95; font-size:14px; }
+.rd-filter .rd-options:has(.rd-topic-options) { width:max(100%,min(290px,80vw)); max-height:min(380px,55vh); }
+.rd-topic-options h4 { margin:8px 10px 4px; font-size:12px; color:var(--text-muted); }
+.rd-topic-options label { display:flex; align-items:center; gap:8px; padding:7px 10px; cursor:pointer; border-radius:7px; font-size:13px; }
+.rd-topic-options label:is(:hover,:has(input:checked)) { background:var(--surface-2); }
+.rd-topic-options label span { flex:1; }
+.rd-topic-options input { width:17px; height:17px; accent-color:var(--text); }
+.rd-topic-options label:has(input:checked) { font-weight:600; }
+.rd-index-search { width:min(420px,100%); margin-bottom:22px; }
+.rd-index-search .rd-search { background:var(--surface-1); }
+.rd-pills:not(.rd-main-topics,.rd-sub-topics) > span { min-height:36px; }
+[data-kind="institution"] :is(.rd-summary,.rd-release,.rd-post,.rd-about) { border-radius:18px; }
+[data-kind="institution"] :is(.rd-summary,.rd-release,.rd-post) :focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+@media (max-width:1250px) { .rd-topic-index { columns:3; } }
+@media (max-width:990px) { .rd-topic-index { columns:2; } }
+@media (max-width:700px) {
+  .rd-topic-index { columns:1; }
+  .rd-pills:is(.rd-main-topics,.rd-sub-topics) { flex-wrap:nowrap; overflow:auto; white-space:nowrap; padding-bottom:4px; }
+}
+
+.rd-filter .rd-options .rd-search { position:sticky; top:0; z-index:1; background:var(--surface-2); }
+.rd-main-topics > * { height:36px; }
+.rd-tags > * { max-width:100%; overflow-wrap:anywhere; }
+@media (max-width:640px) {
+  .rd-institution-filters .rd-filter:has(.rd-topic-options) .rd-options,
+  .rd-directory-filters .rd-filter:has(.rd-topic-options) .rd-options { right:0; left:auto; }
+}

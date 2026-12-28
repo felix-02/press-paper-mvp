@@ -1,3 +1,5 @@
+import { CategoryField } from "@/components/common/TopicPicker";
+import { activeTopic, sortedTopics, topicName } from "@/lib/useCategories";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -30,6 +32,7 @@ import { track } from "@/lib/analytics";
 import { sanitizeRichText } from "@/lib/sanitizeHtml";
 import { usePageTitle } from "@/lib/usePageTitle";
 import {
+  MAX_CATEGORIES,
   assetFromFile,
   fileExtension,
   fileGroups,
@@ -39,7 +42,7 @@ import {
   type EditableAsset,
   type FileGroup,
 } from "@/lib/releaseAssets";
-import { CategoryField, FieldLabel, PublishFiles } from "./PublishFields";
+import { FieldLabel, PublishFiles } from "./PublishFields";
 import { useReleaseTypes } from "@/lib/useReleaseTypes";
 
 export function Publish() {
@@ -68,6 +71,7 @@ export function Publish() {
   const type = selectedType ?? availableTypes[0];
   const [customType, setCustomType] = useState(false);
   const [scene, setScene] = useState("none");
+  const [categoryError, setCategoryError] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [files, setFiles] = useState<EditableAsset[]>([]);
   const [recording, setRecording] = useState(false);
@@ -235,7 +239,7 @@ export function Publish() {
         setType(savedType);
         setCustomType(false);
         setScene(row.scene || "none");
-        setCategories(extras?.categories ?? []);
+        setCategories(sortedTopics(extras?.categories ?? []));
         setFiles(extras?.files ?? []);
         uploaded.current.clear();
         setOriginalPublishedAt(row.published_at);
@@ -246,7 +250,7 @@ export function Publish() {
             row.body ?? "",
             savedType,
             row.scene || "none",
-            extras?.categories ?? [],
+            sortedTopics(extras?.categories ?? []),
             extras?.files ?? [],
           ])
         );
@@ -290,7 +294,14 @@ export function Publish() {
     return true;
   };
 
+  function withinLimit() {
+    if (categories.length <= MAX_CATEGORIES) return true;
+    document.getElementById("release-categories")?.scrollIntoView({block:"center"});
+    pushToast({title:"Choose up to Five Categories",variant:"info"});
+    return false;
+  }
   const validateForPublish = (): boolean => {
+    if (!withinLimit()) return false;
     if (!requireHeading()) return false;
     if (!subheading.trim()) {
       setSubheadingError(true);
@@ -313,6 +324,13 @@ export function Publish() {
         description: "The full official text is required before publishing.",
         variant: "info",
       });
+      return false;
+    }
+    if (!categories.some(activeTopic)) {
+      setCategoryError(true);
+      const field = document.getElementById("release-categories");
+      field?.scrollIntoView({ block: "center" });
+      field?.querySelector<HTMLButtonElement>(".topic-arrow")?.focus({preventScroll:true});
       return false;
     }
     return true;
@@ -426,7 +444,7 @@ export function Publish() {
 
   const submit = async (status: ReleaseStatus) => {
     if (busy || recording) return;
-    if (!requireHeading()) return;
+    if (!requireHeading() || !withinLimit()) return;
     setBusyStatus(status);
     let releaseId: string | null = null;
     try {
@@ -484,6 +502,14 @@ export function Publish() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [reviewing, busy]);
+
+  useEffect(() => {
+    if (!profileReady || org.loading || loadingTypes || loadingRelease) return;
+    if (new URLSearchParams(window.location.search).has("choose-category")) {
+      setCategoryError(true);
+      document.getElementById("release-categories")?.scrollIntoView({block:"center"});
+    }
+  },[profileReady,org.loading,loadingTypes,loadingRelease]);
 
   if (!profileReady || org.loading || loadingTypes || loadingRelease) {
     return (
@@ -790,7 +816,8 @@ export function Publish() {
             <CategoryField
               key={editingId ?? "new"}
               categories={categories}
-              onChange={setCategories}
+              invalid={categoryError && !categories.some(activeTopic)}
+              onChange={ids => {setCategories(ids);setCategoryError(false);}}
             />
             <PublishFiles
               files={files}
@@ -902,7 +929,10 @@ export function Publish() {
               scene={scene}
               style={{ marginBottom: 12 }}
             />
-            <TypeBadge type={type.trim() || "Release Type"} />
+            <div className="topic-preview">
+              <TypeBadge type={type.trim() || "Release Type"} />
+              <ReleaseCategories categories={categories.map(topicName)} />
+            </div>
             <h3
               style={{
                 fontSize: 17,
@@ -925,7 +955,6 @@ export function Publish() {
               {subheading.trim() ||
                 "Your summary will appear here as readers see it in their feed."}
             </p>
-            <ReleaseCategories categories={categories} />
             <ReleaseFileList files={files} urls={urls} />
           </article>
           <div
@@ -1053,7 +1082,7 @@ export function Publish() {
             >
               {subheading.trim()}
             </p>
-            <ReleaseCategories categories={categories} />
+            <ReleaseCategories categories={categories.map(topicName)} />
             <ReleaseFileList files={files} urls={urls} />
             <div
               className="pp-prose"

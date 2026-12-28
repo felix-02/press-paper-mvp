@@ -1,3 +1,5 @@
+import { useLocation } from "react-router-dom";
+import { ProLabel, proLocked } from "@/components/dashboard/Pro";
 import {
   LayoutDashboard,
   PenSquare,
@@ -14,7 +16,9 @@ import { useInstitutionStats } from "@/lib/useInstitutionStats";
 
 export function SidebarInstitution({ collapsed = false, onToggle }: { collapsed?: boolean; onToggle?: () => void }) {
   const ic = 18;
-  const stats = useInstitutionStats();
+  const { pathname } = useLocation();
+  const locked = proLocked && /^\/inst\/(analytics|audience)\/*$/i.test(pathname);
+  const stats = useInstitutionStats(0, !locked);
   const live = stats.live && stats.loaded && !stats.error;
   const PUBLISHING_STATUS: { label: string; value: string; color?: string }[] = !live
     ? [
@@ -52,12 +56,12 @@ export function SidebarInstitution({ collapsed = false, onToggle }: { collapsed?
 
         <div style={{ height: 8 }} />
         {!collapsed && <SidebarCaption>Insights</SidebarCaption>}
-        <NavItem collapsed={collapsed} to="/inst/analytics" icon={<BarChart3 size={ic} />} label="Analytics" />
-        <NavItem collapsed={collapsed} to="/inst/audience" icon={<Users size={ic} />} label="Audience" />
+        <NavItem collapsed={collapsed} to="/inst/analytics" icon={<BarChart3 size={ic} />} label="Analytics" trailing={proLocked && <ProLabel />} tooltip={proLocked ? "Analytics, Pro" : undefined} />
+        <NavItem collapsed={collapsed} to="/inst/audience" icon={<Users size={ic} />} label="Audience" trailing={proLocked && <ProLabel />} tooltip={proLocked ? "Audience, Pro" : undefined} />
 
         <div style={{ height: 8 }} />
         {!collapsed && <SidebarCaption>Organisation</SidebarCaption>}
-        <NavItem collapsed={collapsed} to="/inst/profile" icon={<Building2 size={ic} />} label="Profile" />
+        <NavItem collapsed={collapsed} to="/inst/profile" icon={<Building2 size={ic} />} label="Profile" active={pathname.startsWith("/institution/") || pathname.startsWith("/release/")} />
         <NavItem collapsed={collapsed} to="/inst/team" icon={<UserCog size={ic} />} label="Team" />
         <NavItem collapsed={collapsed} to="/inst/settings" icon={<Settings size={ic} />} label="Settings" />
       </nav>

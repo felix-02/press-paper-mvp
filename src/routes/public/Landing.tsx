@@ -1,127 +1,115 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  BarChart3,
-  Briefcase,
-  Building2,
-  CandlestickChart,
-  Crosshair,
-  FileText,
-  Globe as GlobeIcon,
-  GraduationCap,
-  Lock,
-  Mic,
-  Scale,
-  ShieldCheck,
-  Users,
-  UsersRound,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
-import { PrelaunchFooter, PrelaunchHeader } from "@/components/landing/PrelaunchChrome";
-import { PrelaunchGlobe } from "@/components/landing/PrelaunchGlobe";
-import { useTheme } from "@/lib/useTheme";
+import { ArrowDown, ArrowLeft, ArrowRight, Check, Lock, Mail } from "lucide-react";
+import { PrelaunchHeader, PrelaunchFooter } from "@/components/landing/PrelaunchChrome";
+import { Busy, failed, kinds, Problem, RobotCheck, useRequest } from "@/components/landing/Requests";
+import { usePageTitle } from "@/lib/usePageTitle";
 
-type Feature = { icon: LucideIcon; title: string; description: string };
+function Actions() {
+  return <div className="mp-actions">
+    <Link className="mp-button mp-white" to="/create-account">Create an Institution Account <ArrowRight size={17} /></Link>
+    <Link className="mp-button" to="/request-brochure">Request Personalised Brochure</Link>
+  </div>;
+}
+const motion = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 
-const ROW_ONE: Feature[] = [
-  { icon: ShieldCheck, title: "Trust First", description: "We prioritise accuracy and rely on official, verifiable sources." },
-  { icon: Crosshair, title: "Clarity in Complexity", description: "We turn complex information into clear, actionable understanding." },
-  { icon: GlobeIcon, title: "Built for Everyone", description: "From policymakers to researchers, our infrastructure is for every informed citizen." },
-  { icon: Lock, title: "Independent & Neutral", description: "We are not aligned with any agenda—only with the truth and public record." },
-];
-
-const ROW_TWO: Feature[] = [
-  { icon: Zap, title: "Real-Time & Relevant", description: "Receive important updates as they happen, tailored to the topics that matter to you." },
-  { icon: Users, title: "Engage with Confidence", description: "Discuss, react, and share in a space built for real people, not bots." },
-  { icon: FileText, title: "Permanent Public Record", description: "A searchable archive of what was said, when it happened—preserved for the public." },
-];
-
-const AUDIENCES: { icon: LucideIcon; label: string }[] = [
-  { icon: Building2, label: "Businesses" },
-  { icon: Mic, label: "Journalists" },
-  { icon: Scale, label: "Legal Professionals" },
-  { icon: Briefcase, label: "Policy Makers" },
-  { icon: BarChart3, label: "Researchers" },
-  { icon: GraduationCap, label: "Students" },
-  { icon: CandlestickChart, label: "Traders" },
-  { icon: UsersRound, label: "Global Citizens" },
-];
-
-function SectionHeading({ eyebrow, children }: { eyebrow: string; children: ReactNode }) {
-  return (
-    <div className="pp-prelaunch-section-heading">
-      <span>{eyebrow}</span>
-      <h2>{children}</h2>
+function Institutions() {
+  const rail = useRef<HTMLDivElement>(null);
+  const [ends,set] = useState({start:true,end:false});
+  useEffect(() => {
+    const node = rail.current!;
+    const check = () => set({start:node.scrollLeft <= 1,end:node.scrollWidth - node.clientWidth - node.scrollLeft <= 1});
+    const observer = new ResizeObserver(check);
+    observer.observe(node);
+    node.addEventListener("scroll",check);
+    return () => {observer.disconnect();node.removeEventListener("scroll",check);};
+  },[]);
+  function move(direction:number) {
+    const node = rail.current!;
+    const width = node.children[1].getBoundingClientRect().left - node.children[0].getBoundingClientRect().left;
+    node.scrollBy({left:direction * width * (matchMedia("(max-width: 640px)").matches ? 1 : 4),behavior:motion()});
+  }
+  return <section className="mp-institutions mp-width">
+    <div className="mp-row">
+      <div><h2>Institutions are the Publishers</h2><p>If your updates affect people’s lives, you are welcome here.</p></div>
+      <div className="mp-arrows">
+        <button aria-label="Previous categories" disabled={ends.start} onClick={() => move(-1)}><ArrowLeft /></button>
+        <button aria-label="Next categories" disabled={ends.end} onClick={() => move(1)}><ArrowRight /></button>
+      </div>
     </div>
-  );
+    <div className="mp-rail" ref={rail} tabIndex={0} role="region" aria-label="Institution categories">
+      {kinds.map(({name,body,Icon}) => <article key={name}>
+        <Icon size={28} aria-hidden="true" /><h3>{name}</h3><p>{body}</p>
+      </article>)}
+    </div>
+  </section>;
 }
 
-function FeatureCard({ icon: Icon, title, description }: Feature) {
-  return (
-    <article className="pp-prelaunch-feature-card">
-      <span className="pp-prelaunch-feature-icon"><Icon size={26} strokeWidth={1.6} /></span>
-      <h3>{title}</h3>
-      <p>{description}</p>
-    </article>
-  );
+function Updates() {
+  const {submit,change,status,sending,error,values} = useRequest("updates");
+  const done = status === "done";
+  const Icon = done ? Check : Mail;
+  const problem = error("email") || (status === "failed" ? failed : "");
+  return <section className="mp-updates" id="updates" aria-live="polite" tabIndex={-1}>
+    <div><span className="mp-ring"><Icon size={24} /></span>
+      <div><h3>{done ? "Thank You" : "Be the First to Know"}</h3>
+        <p>{done ? "We will email you with early access and important updates from Presspaper™." :
+          "Share your email to get early access to Presspaper™ and important updates along the way."}</p>
+      </div>
+    </div>
+    {!done && <form noValidate onSubmit={submit}>
+      <RobotCheck />
+      <div className="mp-email" data-error={!!problem}>
+        <input type="email" name="email" autoComplete="email" aria-label="Enter your email address" aria-invalid={!!problem}
+          placeholder="Enter your email address" value={values.email} disabled={sending} onChange={e => change("email",e.target.value)} />
+        <button className="mp-button mp-black" disabled={sending}>{sending ? <Busy /> : "Get Updates"}</button>
+      </div>
+      {problem ? <Problem>{problem}</Problem> : <small><Lock size={14} /> We respect your privacy. No spam, ever.</small>}
+    </form>}
+  </section>;
 }
 
 export function Landing() {
-  const { resolvedTheme, toggle } = useTheme();
-
-  useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#0a0a0a" : "#ffffff");
-  }, [resolvedTheme]);
-
-  return (
-    <div className="pp-prelaunch" data-theme={resolvedTheme}>
-      <PrelaunchHeader theme={resolvedTheme} onToggleTheme={toggle} />
-      <main>
-        <section className="pp-prelaunch-container pp-prelaunch-hero">
-          <div className="pp-prelaunch-hero-grid">
-            <div className="pp-prelaunch-hero-copy pp-prelaunch-fade-up">
-              <h1><span>The Source of Truth</span><br /><span>in a Digital World</span></h1>
-              <p>
-                Presspaper is a global public information platform that centralises
-                and delivers verified updates from official institutional sources.
-              </p>
-              <div className="pp-prelaunch-auth-actions" aria-label="Account actions">
-                <Link className="pp-prelaunch-auth-secondary" to="/login">Log in</Link>
-                <Link className="pp-prelaunch-auth-primary" to="/signup">Sign up</Link>
-              </div>
-            </div>
-            <div className="pp-prelaunch-hero-globe">
-              <PrelaunchGlobe dark={resolvedTheme === "dark"} />
-            </div>
-          </div>
-        </section>
-
-        <div className="pp-prelaunch-sections">
-          <section className="pp-prelaunch-container pp-prelaunch-section">
-            <SectionHeading eyebrow="WHAT IS IT">Information you can trust. Updates you can act on.</SectionHeading>
-            <div className="pp-prelaunch-feature-grid pp-prelaunch-feature-grid-four">
-              {ROW_ONE.map((feature) => <FeatureCard key={feature.title} {...feature} />)}
-            </div>
-            <div className="pp-prelaunch-feature-grid pp-prelaunch-feature-grid-three">
-              {ROW_TWO.map((feature) => <FeatureCard key={feature.title} {...feature} />)}
-            </div>
-          </section>
-
-          <section className="pp-prelaunch-container pp-prelaunch-section">
-            <SectionHeading eyebrow="WHO IT'S FOR">Built for Professionals. Useful for Everyone.</SectionHeading>
-            <div className="pp-prelaunch-audiences">
-              {AUDIENCES.map(({ icon: Icon, label }) => (
-                <div key={label} className="pp-prelaunch-audience">
-                  <Icon size={26} strokeWidth={1.6} />
-                  <span>{label}</span>
-                </div>
-              ))}
-            </div>
-          </section>
+  usePageTitle("A Direct Line Between Institutions and the People They Serve");
+  useEffect(() => { window.scrollTo(0,0); },[]);
+  function updates() {
+    const section = document.getElementById("updates")!;
+    (section.querySelector<HTMLInputElement>("input[type=email]") ?? section).focus({preventScroll:true});
+    section.scrollIntoView({block:"center",behavior:motion()});
+  }
+  return <div className="mp-page">
+    <PrelaunchHeader />
+    <main>
+      <section className="mp-dark mp-intro">
+        <div className="mp-hero mp-width">
+          <div className="mp-bubbles"><span>Free to Publish</span><span>Now Onboarding Institutions</span></div>
+          <h1>A Direct Line Between Institutions<br /> and the People They Serve</h1>
+          <p>The Modern-Day Newspaper, Rebuilt for the Age of Artificial Intelligence</p>
         </div>
-      </main>
-      <PrelaunchFooter />
-    </div>
-  );
+        <div className="mp-strip"><div className="mp-width">
+          <div><h3>For Institutions</h3><Actions /></div>
+          <div><h3>For People</h3><button className="mp-button" onClick={updates}>Get Updates <ArrowDown size={17} /></button></div>
+        </div></div>
+      </section>
+      <section className="mp-statement"><div className="mp-width">
+        <h2>Every day, decisions are made that shape your life. <span>Most of them never reach you.</span></h2>
+        <p>Presspaper™ delivers them directly to you, in the institutions’ own words.</p>
+      </div></section>
+      <Institutions />
+      <section className="mp-people mp-width">
+        <div className="mp-row"><h2>People are the Participants</h2>
+          <p>Follow the institutions that matter to you and get updates directly from them, all in one place and easy to understand.</p>
+        </div>
+        <Updates />
+      </section>
+      <section className="mp-dark mp-close">
+        <div className="mp-width">
+          <h2>Create an Account.<br /> Get Verified. Start Publishing.</h2>
+          <p>Free for Every Institution</p>
+          <Actions />
+        </div>
+      </section>
+    </main>
+    <PrelaunchFooter />
+  </div>;
 }

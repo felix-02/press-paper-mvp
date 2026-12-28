@@ -221,7 +221,7 @@ export function Login() {
       >
         New to Presspaper?{" "}
         <Link
-          to={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
+          to="/create-account"
           style={{ color: "var(--blue)", fontWeight: 500 }}
         >
           Create an account

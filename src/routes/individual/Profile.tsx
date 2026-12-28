@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useBlocker, useSearchParams } from "react-router-dom";
-import { Calendar, Camera, Check, MapPin, Pencil, Plus, User } from "lucide-react";
+import { Calendar, Camera, MapPin, Pencil, Plus, User } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Avatar } from "@/components/brand/Avatar";
 import { DetailRows } from "@/components/common/DetailRows";
@@ -10,7 +10,8 @@ import { FieldError, Window } from "@/components/reader/UI";
 import { PictureWindow } from "@/components/reader/PictureWindow";
 import { Town, professions, years } from "@/components/reader/ProfileFields";
 import { useReader } from "@/components/reader/ReaderSession";
-import { useCategories } from "@/lib/useCategories";
+import { sortedTopics, topicName } from "@/lib/useCategories";
+import { InterestsWindow } from "@/components/common/TopicPicker";
 import { useAppStore } from "@/store/useAppStore";
 import { supabase } from "@/lib/supabase";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -26,7 +27,6 @@ export function Profile() {
   const { details, setDetails, directory } = useReader();
   const followed = useAppStore(s => s.followedSlugs);
   const count = directory.filter(org => followed.has(org.slug)).length;
-  const categories = useCategories();
   const [params, setParams] = useSearchParams();
   const [edit, setEdit] = useState<Edit | null>(params.get("edit")==="interests" ? "interests" : null);
   const [picture, showPicture] = useState(false);
@@ -35,7 +35,7 @@ export function Profile() {
   const [pending, defer] = useState<{ section:Edit; focus?:Field }>();
   const name = profile?.full_name ?? "";
   const email = user?.email ?? "";
-  const original = { ...details, name };
+  const original = { ...details, interests: sortedTopics(details.interests), name };
   const [draft, set] = useState(original);
   const dirty = !!edit && JSON.stringify(original) !== JSON.stringify(draft);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
@@ -149,17 +149,15 @@ export function Profile() {
             </form>}
         </Panel>
         <Panel title="Interests" action={details.interests.length > 0 && editButton("interests")}>
-          {edit === "interests" ? <form id="interests" tabIndex={-1} onSubmit={e => { e.preventDefault(); void save(); }}>
-            <div className="rd-pills">{categories.map(c => {
-              const chosen = draft.interests.includes(c);
-              return <button key={c} type="button" aria-pressed={chosen} onClick={() => set({...draft,interests:chosen ?
-                draft.interests.filter(v => v!==c) : [...draft.interests,c].sort()})}>{chosen && <Check size={13} />}{c}</button>;
-            })}</div>{controls}</form> :
-            details.interests.length ? <div className="rd-pills">{details.interests.map(c => <span key={c}>{c}</span>)}</div> :
+          {details.interests.length ? <div className="rd-pills">{original.interests.map(c => <span key={c}>{topicName(c)}</span>)}</div> :
               <button className="pp-btn pp-btn-outline" disabled={busy} onClick={() => start("interests")}><Plus size={14} />Add Interests</button>}
         </Panel>
       </div>
     </div>
+    {edit === "interests" && <InterestsWindow value={draft.interests}
+      change={interests => set({...draft,interests})} close={()=>{if (!busy) close();}}>
+      <form onSubmit={e=>{e.preventDefault();void save();}}>{controls}</form>
+    </InterestsWindow>}
     {picture && <PictureWindow close={() => showPicture(false)} />}
     {(blocker.state==="blocked" || pending) && <Window title="Discard Changes?" close={() => {blocker.reset?.();defer(undefined);}}>
       <div className="rd-actions">

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { BarChart3, Bookmark, ListChecks, User, Compass, FileText, Home, LayoutDashboard, PenSquare, UserCog } from "lucide-react";
 import { useReaderScroll } from "@/lib/reader";
 import { TopBar } from "./TopBar";
@@ -60,7 +60,8 @@ export function AppShell({
   contentPad?: number;
 }) {
   const main = useRef<HTMLElement>(null);
-  useReaderScroll(main, kind === "individual");
+  const { pathname } = useLocation();
+  useReaderScroll(main, kind === "individual" || /^\/(institution|release)\//.test(pathname));
   const { resolvedTheme } = useTheme();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
 

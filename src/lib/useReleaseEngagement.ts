@@ -12,7 +12,7 @@ const countedThisSession = new Set<string>();
  * The initial values come from the same release row and keep rendering stable
  * while the fresh counters load.
  */
-export function useReleaseEngagement(releaseId: string, initialViews: number, initialComments: number) {
+export function useReleaseEngagement(releaseId: string, initialViews: number, initialComments: number, countView = true) {
   const [views, setViews] = useState<number | null>(null);
   const [comments, setComments] = useState<number | null>(null);
   const available = isSupabaseConfigured && !!supabase;
@@ -33,7 +33,7 @@ export function useReleaseEngagement(releaseId: string, initialViews: number, in
     // Count and display the same releases.views field used by cards, tables and
     // institution analytics. The RPC also records the deduplicated time-series.
     if (isReleaseUuid(releaseId)) {
-      const shouldCount = !countedThisSession.has(releaseId);
+      const shouldCount = countView && !countedThisSession.has(releaseId);
       if (shouldCount) countedThisSession.add(releaseId);
       const countRequest = shouldCount
         ? supabase.rpc("increment_release_views", { rid: releaseId })
@@ -53,7 +53,7 @@ export function useReleaseEngagement(releaseId: string, initialViews: number, in
     return () => {
       active = false;
     };
-  }, [releaseId, available]);
+  }, [releaseId, available, countView]);
 
   return {
     views: views ?? initialViews,

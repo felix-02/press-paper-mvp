@@ -31,6 +31,7 @@ export interface Profile {
 }
 
 interface SignUpArgs {
+  inviteToken?: string;
   email: string;
   password: string;
   role: Role;
@@ -209,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  const signUp: AuthValue["signUp"] = async ({ email, password, role, fullName, emailRedirectTo }) => {
+  const signUp: AuthValue["signUp"] = async ({ email, password, role, fullName, emailRedirectTo, inviteToken }) => {
     if (!supabase) return { error: "Supabase is not configured.", needsConfirmation: false, role: null };
     if (role !== "individual") {
       return { error: "Institution accounts require an invitation.", needsConfirmation: false, role: null };
@@ -219,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email,
       password,
       options: {
-        data: { role: "individual", full_name: fullName },
+        data: { role: "individual", full_name: fullName, invite_token: inviteToken },
         emailRedirectTo,
       },
     });

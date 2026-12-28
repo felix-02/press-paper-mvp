@@ -1,3 +1,5 @@
+import { MAX_CATEGORIES } from "@/lib/releaseAssets";
+import { activeTopic } from "@/lib/useCategories";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { FileText, Plus, Search, MoreHorizontal, Eye, Send, Trash2, X, AlertCircle, Pencil, Archive, ArchiveRestore } from "lucide-react";
@@ -164,6 +166,10 @@ export function Releases() {
 
   const publishNow = async () => {
     if (!selected || !supabase || !org.slug || !org.can.publish || !org.verified) return;
+    if (!selected.extras?.categories.some(activeTopic) || selected.extras.categories.length > MAX_CATEGORIES) {
+      navigate("/inst/publish/" + selected.id + "?choose-category=1");
+      return;
+    }
     setWorkingAction("publish");
     const publishedAt = new Date().toISOString();
     const { data, error } = await supabase
