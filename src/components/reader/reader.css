@@ -189,6 +189,15 @@
 .rd-post-actions .rd-metrics { margin-left: auto; color: var(--text-muted); font-size: 13px; }
 .rd-post-rail { font-size: 14px; min-width: 0; color: var(--text-secondary); }
 .rd-post-rail .pp-card { padding: 20px; overflow: visible; }
+.rd-options label.rd-unused-type { color: var(--text-muted); }
+.rd-ask-soon h2 span {
+  margin-left: auto; padding: 2px 9px; font-size: 12px; font-weight: 500;
+  color: var(--text-secondary); border: 1px solid var(--border); border-radius: 99px;
+}
+.rd-ask-soon > div {
+  display: flex; align-items: center; height: 42px; padding: 0 12px; border-radius: 9px;
+  color: var(--text-muted); background: var(--surface-3, var(--surface-2));
+}
 .rd-post-rail ul,.rd-panel ul { padding-left: 18px; list-style: disc; }
 .rd-post-rail li,.rd-panel li { margin: 6px 0; }
 .rd-post-rail .pp-btn-outline { justify-content: space-between; width: 100%; }

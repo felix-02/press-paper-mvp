@@ -1,3 +1,4 @@
+import { useSubmissionId } from "@/lib/contact";
 import { useRef, useState, type FormEvent } from "react";
 import { Landmark, HeartPulse, Shield, GraduationCap, TrainFront, Zap, Building2, Flag, Siren, Scale, Banknote, Gavel, ScrollText, Vote, Leaf, House, Briefcase, HandHeart, Library, Trophy, Church, Anchor, Crown, Globe, CircleAlert, LoaderCircle } from "lucide-react";
 import data from "@/data/institutionKinds.json";
@@ -11,6 +12,7 @@ export function useRequest(type:RequestKind) {
   const [values, set] = useState({institution:"",category:"",website:"",name:"",email:""});
   const [attempt, check] = useState(false);
   const [status, update] = useState<"idle"|"sending"|"failed"|"done">("idle");
+  const submissionId = useSubmissionId();
   const inFlight = useRef(false);
   const fields = fieldsFor(type);
   const error = (field:RequestField) => {
@@ -37,7 +39,7 @@ export function useRequest(type:RequestKind) {
     try {
       const response = await fetch("/api/requests", {
         method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({type,company,...answers})
+        body: JSON.stringify({type,company,...answers,submissionId:submissionId(answers)})
       });
       if (!response.ok || !(await response.json()).ok) throw Error();
       update("done");

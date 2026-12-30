@@ -59,7 +59,8 @@ describe("security migration", () => {
     expect(aggregate).toContain(customOrgReleaseTypesSql);
     expect(aggregate).toContain(readerWorkspaceSql);
     expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0029_topic_catalogue.sql", import.meta.url), "utf8"));
-    expect(aggregate.endsWith(readFileSync(new URL("../supabase/migrations/0030_institution_requests.sql", import.meta.url), "utf8"))).toBe(true);
+    expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0030_institution_requests.sql", import.meta.url), "utf8"));
+    expect(aggregate.endsWith(readFileSync(new URL("../supabase/migrations/0031_small_fixes.sql", import.meta.url), "utf8"))).toBe(true);
   });
 });
 

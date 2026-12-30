@@ -13,7 +13,7 @@ import { loginRedirectTarget, safeRedirectTarget } from "@/lib/redirect";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 export function Login() {
-  usePageTitle("Log in");
+  usePageTitle("Log In");
   const { ready, user, profile, profileReady, signIn } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -90,7 +90,7 @@ export function Login() {
           textAlign: "center",
         }}
       >
-        Welcome back
+        Welcome Back
       </h1>
       <p
         style={{
@@ -100,7 +100,7 @@ export function Login() {
           textAlign: "center",
         }}
       >
-        Log in to your Presspaper account.
+        Log In to Your Presspaper Account
       </p>
 
       {error && (
@@ -186,7 +186,7 @@ export function Login() {
                 }}
               >
                 {resetting && <InlineSpinner size={12} />}{" "}
-                {resetting ? "Sending…" : "Forgot password?"}
+                {resetting ? "Sending…" : "Forgot Password?"}
               </button>
             }
           />
@@ -205,7 +205,7 @@ export function Login() {
             </>
           ) : (
             <>
-              Log in <ArrowRight size={16} />
+              Log In <ArrowRight size={16} />
             </>
           )}
         </button>
@@ -224,7 +224,7 @@ export function Login() {
           to="/create-account"
           style={{ color: "var(--blue)", fontWeight: 500 }}
         >
-          Create an account
+          Create an Account
         </Link>
       </p>
     </AuthLayout>

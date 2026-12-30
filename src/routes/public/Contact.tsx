@@ -1,53 +1,39 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { ArrowRight, Check, Clock, Lock, Mail, Send, ShieldCheck } from "lucide-react";
+import { ArrowRight, Clock, Lock, Mail, Send, ShieldCheck } from "lucide-react";
 import { PrelaunchFooter, PrelaunchHeader } from "@/components/landing/PrelaunchChrome";
-import { sendContactMessage, type ContactMessage } from "@/lib/contact";
+import { InlineSpinner } from "@/components/primitives/Bits";
+import { MessageSent } from "@/components/common/MessageSent";
+import { useContact, type ContactMessage } from "@/lib/contact";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-type ContactStatus = "idle" | "loading" | "success" | "error";
 
 const INFO = [
   { icon: Mail, title: "Email Us", body: "info@presspaper.ai" },
-  { icon: Clock, title: "Response Time", body: "We typically respond within 1–2 business days." },
+  { icon: Clock, title: "Response Time", body: "We usually reply within 1 to 2 working days." },
   { icon: ShieldCheck, title: "Your Privacy Matters", body: "All messages are treated with the strictest confidentiality. We will never share your information." },
 ];
 
-function messageFrom(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "Could not send your message. Please try again.";
-}
-
-function ContactForm() {
+function ContactForm({reset}:{reset:()=>void}) {
+  const {reference,submit:send,sending,error,setError:fail} = useContact();
   const [form, setForm] = useState<ContactMessage>({ name: "", email: "", subject: "", message: "", company: "" });
   const [agree, setAgree] = useState(false);
-  const [status, setStatus] = useState<ContactStatus>("idle");
-  const [error, setError] = useState("");
-
   const update = (key: keyof ContactMessage) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((current) => ({ ...current, [key]: event.target.value }));
-    if (status === "error") setStatus("idle");
+    fail("");
   };
-
-  const fail = (message: string) => {
-    setStatus("error");
-    setError(message);
-  };
+  if (reference) return <div className="pp-contact-card pp-contact-done">
+    <MessageSent reference={reference} reset={reset} />
+  </div>;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (status === "loading") return;
+    if (sending) return;
     if (!form.name.trim()) return fail("Please enter your name.");
     if (!EMAIL_RE.test(form.email.trim())) return fail("Please enter a valid email address.");
     if (!form.message.trim()) return fail("Please enter a message.");
-    if (!agree) return fail("Please agree to the privacy policy and terms.");
+    if (!agree) return fail("Please agree to the Privacy Policy and Cookie Policy.");
 
-    setStatus("loading");
-    setError("");
-    try {
-      await sendContactMessage(form);
-      setStatus("success");
-    } catch (caught) {
-      fail(messageFrom(caught));
-    }
+    await send(form);
   };
 
   return (
@@ -56,18 +42,7 @@ function ContactForm() {
         <span><Send size={22} strokeWidth={1.7} /></span>
         <h2>Send Us a Message</h2>
       </div>
-      <p className="pp-contact-form-intro">Fill out the form below and we&apos;ll get back to you.</p>
-
-      {status === "success" ? (
-        <div className="pp-contact-success" role="status">
-          <Check size={20} />
-          <div>
-            <strong>Message sent</strong>
-            <p>Thanks for reaching out. We typically respond within 1–2 business days.</p>
-          </div>
-        </div>
-      ) : (
-        <form onSubmit={(event) => void submit(event)} noValidate>
+      <form onSubmit={(event) => void submit(event)} noValidate>
           <label className="pp-contact-field">Full Name
             <input value={form.name} onChange={update("name")} maxLength={200} placeholder="Enter your full name" autoComplete="name" />
           </label>
@@ -84,21 +59,21 @@ function ContactForm() {
 
           <label className="pp-contact-agree">
             <input type="checkbox" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
-            <span>I agree to the <a href="#privacy">privacy policy</a> and <a href="#cookie">cookie policy</a>.</span>
+            <span>I agree to the <a href="#privacy">Privacy Policy</a> and <a href="#cookie">Cookie Policy</a>.</span>
           </label>
 
-          {status === "error" && <span className="pp-contact-error" role="alert">{error}</span>}
-          <button className="pp-contact-submit" type="submit" disabled={status === "loading"}>
-            {status === "loading" ? <span className="pp-capture-spinner" aria-label="Submitting" /> : <>Send Message <ArrowRight size={18} /></>}
+          {error && <span className="pp-contact-error" role="alert">{error}</span>}
+          <button className="pp-btn pp-btn-primary pp-contact-submit" type="submit" disabled={sending}>
+            {sending ? <InlineSpinner /> : <>Send Message <ArrowRight size={18} /></>}
           </button>
           <span className="pp-capture-privacy"><Lock size={13} /> We respect your privacy. No spam, ever.</span>
-        </form>
-      )}
+      </form>
     </div>
   );
 }
 
 export function Contact() {
+  const [version, reset] = useState(0);
   return (
     <div className="pp-prelaunch" data-theme="light">
       <PrelaunchHeader />
@@ -106,8 +81,8 @@ export function Contact() {
         <div className="pp-prelaunch-container pp-contact-grid">
           <section className="pp-contact-info">
             <span className="pp-prelaunch-eyebrow">CONTACT US</span>
-            <h1>We&apos;d Love to Hear from You</h1>
-            <p className="pp-contact-lead">Have a question, suggestion, or partnership opportunity? Reach out — our team will get back to you.</p>
+            <h1>We’d Love to Hear from You</h1>
+            <p className="pp-contact-lead">Have a question, a suggestion or a partnership opportunity? Send us a message and our team will reply.</p>
             <hr />
             <div className="pp-contact-info-list">
               {INFO.map(({ icon: Icon, title, body }) => (
@@ -118,7 +93,7 @@ export function Contact() {
               ))}
             </div>
           </section>
-          <section><ContactForm /></section>
+          <section><ContactForm key={version} reset={() => reset(v => v+1)} /></section>
         </div>
       </main>
       <PrelaunchFooter />

@@ -66,7 +66,7 @@ export function Filter({ field, options = [], counts }: { field: Field | "date" 
         </section>;
       }) : options.filter(s => normal(s).includes(normal(search))).map((value,index) => {
         const checked = matches(value) || (!multiple && !chosen.length && index === 0);
-        return multiple ? <label key={value}>
+        return multiple ? <label key={value} className={field==="type" && !counts?.get(normal(value)) ? "rd-unused-type" : undefined}>
           <input type="checkbox" checked={checked} onChange={() => change(field,checked
             ? chosen.filter(v => normal(v) !== normal(value)) : [...chosen,value])} />
           <span>{value}</span><small>{counts?.get(normal(value)) ?? 0}</small>
@@ -81,18 +81,16 @@ export function Filter({ field, options = [], counts }: { field: Field | "date" 
 type BrowserProps = {
   rows: Release[];
   mode: "explore" | "institution" | "saved" | "watchlist";
-  name?: string; listId?: string; types?: string[] | null; platformTypes?: string[];
+  name?: string; listId?: string; types?: string[] | null;
 };
-export function ReleaseBrowser({ rows, mode, name, listId, types, platformTypes }: BrowserProps) {
-  const platform = useReader()?.platform ?? platformTypes ?? [];
+export function ReleaseBrowser({ rows, mode, name, listId, types }: BrowserProps) {
+  const platform = useReader()?.platform ?? [];
   const { params, change, clear } = useFilters();
   const explore = mode === "explore";
   const institution = mode === "institution";
   const saved = mode === "saved";
   const library = saved || mode === "watchlist";
-  const available = releaseTypeChoices(platform).options;
-  // Even active custom labels belong under Other in reader filters (guide 8.7).
-  const catalogue = types?.length ? types.filter(name => available.some(t => normal(t) === normal(name))) : available;
+  const catalogue = institution && types ? types : releaseTypeChoices(platform).options;
   const filters = new URLSearchParams(params);
   if (explore) filters.delete("category");
   const { matches, counts, active } = releaseFilters(rows, filters, catalogue, !institution);

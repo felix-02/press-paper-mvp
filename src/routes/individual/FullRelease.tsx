@@ -31,7 +31,7 @@ import { useAiSummary } from "@/lib/useAiSummary";
 import { track } from "@/lib/analytics";
 import { ShareMenu } from "@/components/common/ShareMenu";
 import { CommentThread } from "@/components/release/CommentThread";
-import { EditedBadge, ReactionBar } from "@/components/release/ReleaseExtras";
+import { EditedBadge } from "@/components/release/ReleaseExtras";
 import { TagList } from "@/components/common/TagList";
 import { LanguageMenu } from "@/components/common/LanguageMenu";
 import { AddToWatchlist } from "@/components/common/AddToWatchlist";
@@ -362,7 +362,6 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
                 <p style={{whiteSpace:"pre-wrap"}}>{text(plainBody)}</p>}</div>
             </section>}
             <ReaderFiles files={releaseFiles} urls={fileUrls} />
-            <ReactionBar releaseId={release.id} />
             <section id="comments"><h2>Comments</h2>
               <CommentThread releaseId={release.id} onCommentPosted={() => setCommentDelta(n => n+1)} />
             </section>
@@ -373,7 +372,7 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
             <div dir="auto" lang={postLanguageCode(lang)}>{ai.isAi ?
               <ul>{summary.split("\n").map((point,n) => <li key={n}>{point}</li>)}</ul> : summary}</div>
           </section>}
-          {!preview && <AskCard release={release} />}
+          <AskCard release={release} />
           <section className="pp-card"><h2><Languages size={18} />Translate</h2>
             <LanguageMenu reader value={lang} onChange={setLang} busy={loadingTranslation} />
           </section>
@@ -482,11 +481,6 @@ function ReleaseDetail({ release, shellKind }: { release: Release; shellKind: "i
               <p style={{ fontSize: 14, color: "var(--text-muted)" }}>{text("No body content was provided for this release.")}</p>
             )}
           </Section>
-
-          {/* reactions */}
-          <div style={{ marginTop: 26 }}>
-            <ReactionBar releaseId={release.id} />
-          </div>
 
           {/* comments */}
           <Section id="comments" title={text("Comments")}>

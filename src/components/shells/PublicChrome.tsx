@@ -1,3 +1,4 @@
+import { currentUKYear } from "@/lib/ukYear";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/brand/Logo";
 
@@ -189,7 +190,7 @@ export function PublicFooter() {
           }}
         >
           <span>
-            © {new Date().getFullYear()} Presspaper. All rights reserved.
+            © {currentUKYear()} Presspaper. All Rights Reserved.
           </span>
           <span>Verified public information.</span>
         </div>

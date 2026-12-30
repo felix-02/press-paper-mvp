@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ReleaseRow } from "./supabase";
 import { collectRows, countLabel, newest, published, readerRelease, tagsOf, ukDate } from "./reader";
+import { releaseTypeChoices } from "./useReleaseTypes";
+import { currentUKYear } from "./ukYear";
 import { releaseFilters } from "./readerFilters";
 
 const row: ReleaseRow = {
@@ -19,6 +21,23 @@ const filter = (query: string) => releaseFilters(releases, new URLSearchParams(q
   ["Announcement", "Consultation"], true, new Date("2026-12-27T12:00:00Z"));
 
 describe("reader release lists", () => {
+  it("uses the current UK year for the website", () => {
+    expect(currentUKYear(new Date("2026-12-31T23:59:59Z"))).toBe("2026");
+    expect(currentUKYear(new Date("2027-01-01T00:00:00Z"))).toBe("2027");
+  });
+
+  it("counts paused and custom profile types while keeping removed and one-off types under Other", () => {
+    const { options } = releaseTypeChoices(["Announcement","Publication","Consultation"],{
+      type_options:["Custom","Unused","Consultation"],types:["Consultation"],removed_types:["Announcement"]
+    });
+    expect(options).toEqual(["Custom","Unused","Consultation","Publication"]);
+    const rows = [...releases,readerRelease({...row,id:"other",type:"Other"})];
+    const { counts,matches } = releaseFilters(rows,new URLSearchParams("type=Other"),options,false);
+    expect(counts.type.get("custom")).toBe(1);
+    expect(counts.type.get("other")).toBe(3);
+    expect(matches.map(r => r.type)).toEqual(["Announcement","Announcement","Other"]);
+  });
+
   it("uses UK publishing time, including summer time, and stable id ties", () => {
     expect(ukDate("2026-07-04T23:20:00Z")).toBe("5 Jul 2026, 00:20");
     expect(ukDate(releases[1].createdAt!)).toBe("26 Dec 2026, 09:30");

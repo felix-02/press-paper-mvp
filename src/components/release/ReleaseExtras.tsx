@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { History, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/auth/AuthProvider";
-import { useAppStore } from "@/store/useAppStore";
 import type { Release } from "@/types";
-import { InlineSpinner } from "@/components/primitives/Bits";
 import { Skeleton } from "@/components/primitives/Skeleton";
 import { usePostText } from "@/lib/postTranslation";
 
@@ -80,104 +77,5 @@ export function EditedBadge({ release }: { release: Release }) {
         </div>
       )}
     </>
-  );
-}
-
-const REACTIONS: { key: string; emoji: string; label: string }[] = [
-  { key: "like", emoji: "👍", label: "Like" },
-  { key: "love", emoji: "❤️", label: "Love" },
-  { key: "laugh", emoji: "😄", label: "Laugh" },
-  { key: "wow", emoji: "😮", label: "Wow" },
-  { key: "sad", emoji: "😢", label: "Sad" },
-  { key: "celebrate", emoji: "🎉", label: "Celebrate" },
-];
-
-/** Like + five standard reactions; one active reaction per user per release. */
-export function ReactionBar({ releaseId }: { releaseId: string }) {
-  const text = usePostText();
-  const { user } = useAuth();
-  const pushToast = useAppStore((s) => s.pushToast);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [mine, setMine] = useState<string | null>(null);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    void supabase.rpc("release_reaction_counts", { p_release: releaseId }).then(({ data }) => {
-      if (!active) return;
-      const next: Record<string, number> = {};
-      ((data as { reaction: string; count: number }[] | null) ?? []).forEach((row) => { next[row.reaction] = Number(row.count) || 0; });
-      setCounts(next);
-    });
-    if (user) {
-      void supabase.from("release_reactions").select("reaction").eq("release_id", releaseId).eq("user_id", user.id).maybeSingle()
-        .then(({ data }) => { if (active) setMine((data as { reaction: string } | null)?.reaction ?? null); });
-    }
-    return () => { active = false; };
-  }, [releaseId, user]);
-
-  const react = async (key: string) => {
-    if (!supabase || !user) {
-      pushToast({ title: text("Sign in to react"), variant: "info" });
-      return;
-    }
-    if (busyKey) return;
-    setBusyKey(key);
-    const previous = mine;
-    const removing = previous === key;
-    // optimistic
-    setMine(removing ? null : key);
-    setCounts((c) => {
-      const next = { ...c };
-      if (previous) next[previous] = Math.max(0, (next[previous] ?? 0) - 1);
-      if (!removing) next[key] = (next[key] ?? 0) + 1;
-      return next;
-    });
-    const result = removing
-      ? await supabase.from("release_reactions").delete().eq("release_id", releaseId).eq("user_id", user.id)
-      : await supabase.from("release_reactions").upsert({ release_id: releaseId, user_id: user.id, reaction: key }, { onConflict: "release_id,user_id" });
-    setBusyKey(null);
-    if (result.error) {
-      setMine(previous);
-      setCounts(counts);
-      pushToast({ title: text("Couldn't save your reaction"), variant: "error" });
-    }
-  };
-
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }} aria-label={text("Reactions")}>
-      {REACTIONS.map(({ key, emoji, label }) => {
-        const isMine = mine === key;
-        const count = counts[key] ?? 0;
-        return (
-          <button
-            key={key}
-            type="button"
-            onClick={() => void react(key)}
-            disabled={busyKey !== null}
-            aria-busy={busyKey === key}
-            title={text(label)}
-            aria-label={text(label)}
-            aria-pressed={isMine}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: 13,
-              padding: "5px 11px",
-              borderRadius: "var(--r-pill)",
-              border: `1px solid ${isMine ? "color-mix(in srgb, var(--blue) 45%, transparent)" : "var(--border)"}`,
-              background: isMine ? "var(--accent-soft)" : "var(--surface-2)",
-              color: isMine ? "var(--blue)" : "var(--text-secondary)",
-              fontWeight: isMine ? 650 : 500,
-            }}
-          >
-            {busyKey === key ? <InlineSpinner size={13} /> : <span aria-hidden>{emoji}</span>}
-            {count > 0 && <span>{count.toLocaleString()}</span>}
-          </button>
-        );
-      })}
-    </div>
   );
 }

@@ -1,5 +1,7 @@
 # Presspaper individual workspace
 
+See the [Small Fixes guide](./SMALL_FIXES_COVERAGE.md) for the current contact confirmation, public profile, Ask AI and reaction behaviour.
+
 This tracks the 80-page **Presspaper User Side Developer Guide** against the local implementation. The two checklists on pages 79 and 80 contain 156 numbered items across 13 sections. The numbering jumps from 5.4 to 5.6. The written rules take precedence over illustrative content and red callouts.
 
 ## Reading the checklist
@@ -119,13 +121,13 @@ This tracks the 80-page **Presspaper User Side Developer Guide** against the loc
 | 6.3 | Done | Category links | [ReleaseCard.tsx](./src/components/release/ReleaseCard.tsx) |
 | 6.4 | Done | Summary rail | [FullRelease.tsx](./src/routes/individual/FullRelease.tsx) |
 | 6.5 | Done | Searchable language menu and original English | [LanguageMenu.tsx](./src/components/common/LanguageMenu.tsx) |
-| 6.6 | Done | Overview, media, reactions and comments order | [FullRelease.tsx](./src/routes/individual/FullRelease.tsx) |
+| 6.6 | Updated | Overview, media and comments order | [FullRelease.tsx](./src/routes/individual/FullRelease.tsx) |
 | 6.7 | Done | Action row | [FullRelease.tsx](./src/routes/individual/FullRelease.tsx) |
 | 6.8 | Done | Share and Copy Link feedback | [ShareMenu.tsx](./src/components/common/ShareMenu.tsx) |
 | 6.9 | Done | Audio player | [ReaderFiles.tsx](./src/components/reader/ReaderFiles.tsx) |
 | 6.10 | Done | Document opening and download | [ReaderFiles.tsx](./src/components/reader/ReaderFiles.tsx) |
-| 6.11 | Done | Conditional Ask AI card | [Assistant.tsx](./src/components/reader/Assistant.tsx) |
-| 6.12 | Done | One reaction per person | [ReleaseExtras.tsx](./src/components/release/ReleaseExtras.tsx) |
+| 6.11 | Updated | Coming Soon card | [Assistant.tsx](./src/components/reader/Assistant.tsx) |
+| 6.12 | Retired | Reactions retained privately | [0031_small_fixes.sql](./supabase/migrations/0031_small_fixes.sql) |
 | 6.13 | Done | Comment dates, Reply and Remove | [CommentThread.tsx](./src/components/release/CommentThread.tsx) |
 | 6.14 | Done | Removed attachments button | [FullRelease.tsx](./src/routes/individual/FullRelease.tsx) |
 

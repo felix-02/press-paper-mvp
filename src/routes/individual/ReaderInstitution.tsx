@@ -7,7 +7,7 @@ import { DetailRows } from "@/components/common/DetailRows";
 import { Verified } from "@/components/primitives/Bits";
 import { Tabs } from "@/components/primitives/Tabs";
 import { Back, Loading, Retry } from "@/components/reader/UI";
-import { useReader } from "@/components/reader/ReaderSession";
+import { releaseTypeChoices } from "@/lib/useReleaseTypes";
 import { Follow } from "@/components/reader/Institutions";
 import { ReleaseBrowser } from "@/components/reader/Filters";
 import { useReaderShellKind } from "@/lib/useReaderShellKind";
@@ -21,22 +21,19 @@ import { externalUrlLabel, safeExternalUrl } from "@/lib/externalUrl";
 export function ReaderInstitution() {
   const { slug = "" } = useParams();
   const kind = useReaderShellKind();
-  const reader = useReader();
   const preview = kind === "institution";
   const lookup = useLoad(async () => {
-    if (!preview) return;
-    const [org,platform] = await Promise.all([
+    const [org,platform,preference] = await Promise.all([
       supabase!.rpc("reader_directory").eq("slug",slug)
-        .single<PublicInstitutionRow & {types:string[] | null}>(),
-      supabase!.from("platform_release_types").select("name").order("created_at")
+        .single<PublicInstitutionRow>(),
+      supabase!.from("platform_release_types").select("name").order("created_at"),
+      supabase!.rpc("reader_release_types",{p_slug:slug})
     ]);
-    if (org.error || platform.error) throw Error("Could not load institution");
-    return {
-      institution:{...publicInstitutionFromRow(org.data),types:org.data.types},
-      platform:platform.data.map(row => String(row.name))
-    };
+    if (org.error || platform.error || preference.error) throw Error("Could not load institution");
+    const names = platform.data.map(row => String(row.name));
+    return {...publicInstitutionFromRow(org.data), types:releaseTypeChoices(names,preference.data).options};
   },JSON.stringify([preview,slug]));
-  const institution = preview ? lookup.data?.institution : reader.directory.find(org => org.slug === slug);
+  const institution = lookup.data;
   const back = <Back to={preview ? "/inst/profile" : undefined} />;
   const followed = useAppStore(s => s.followedSlugs.has(slug));
   const [initial] = useState(followed);
@@ -86,6 +83,6 @@ export function ReaderInstitution() {
     {about ? <div className="pp-card rd-about">
       <DetailRows className="pp-org-profile-details" rows={rows.filter(([,value]) => value)} />
     </div> : feed.loading ? <Loading /> : feed.error ? <Retry retry={feed.retry} /> :
-      <ReleaseBrowser rows={feed.releases} mode="institution" name={institution.name} types={institution.types} platformTypes={lookup.data?.platform} />}
+      <ReleaseBrowser rows={feed.releases} mode="institution" name={institution.name} types={institution.types} />}
   </AppShell>;
 }

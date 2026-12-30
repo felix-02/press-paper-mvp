@@ -1,3 +1,4 @@
+import { currentUKYear } from "@/lib/ukYear";
 import { Link } from "react-router-dom";
 import { SiInstagram, SiSnapchat, SiTiktok, SiX, SiYoutube } from "react-icons/si";
 import { PolicyDialog } from "./PolicyDialog";
@@ -53,7 +54,7 @@ export function PrelaunchFooter() {
           </div>
         </div>
       </div>
-      <div className="mp-copyright">© {new Date().getFullYear()} Presspaper. All rights reserved.</div>
+      <div className="mp-copyright">© {currentUKYear()} Presspaper. All Rights Reserved.</div>
       <PolicyDialog />
     </footer>
   );

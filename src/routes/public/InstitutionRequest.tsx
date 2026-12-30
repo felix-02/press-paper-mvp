@@ -85,7 +85,7 @@ export function InstitutionRequest({brochure = false}:{brochure?:boolean}) {
       </section> :
       <form noValidate onSubmit={submit}>
         <h1>{title}</h1>
-        <p>{brochure ? "See What Presspaper™ Can Do for Your Institution" : "Free for Every Institution"}</p>
+        {brochure && <p>See What Presspaper™ Can Do for Your Institution</p>}
         {!brochure && <div className="mp-note"><Building2 size={21} />
           Institution accounts are invite-only. We will check your details and send an invite to your official email. If we need more details, we will email you.
         </div>}

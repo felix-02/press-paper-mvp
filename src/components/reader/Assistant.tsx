@@ -55,11 +55,11 @@ function Questions({ rows, send }: {rows?:string[]; send:(s:string)=>void}) {
 }
 export function AskCard({ release }: {release:Release}) {
   const ai = useAssistant();
-  useEffect(() => { if (ai.enabled) ai.prepare(release.id); },[ai.enabled,release.id]);
-  if (!ai.enabled) return null;
-  const ask = (s:string) => ai.open(release,false,s);
-  return <section className="pp-card"><h2><MessageCircleQuestion size={17} />Ask AI</h2>
-    <Questions rows={ai.suggestions[release.id]} send={ask} /><Compose busy={false} send={ask} /></section>;
+  useEffect(() => { if (ai?.enabled) ai.prepare(release.id); },[ai?.enabled,release.id]);
+  return <section className="pp-card rd-ask-soon">
+    <h2><MessageCircleQuestion size={17} />Ask AI<span>Coming Soon</span></h2>
+    <div role="group" aria-disabled="true" aria-label="Ask AI is not available yet">Ask about this release...</div>
+  </section>;
 }
 function AnswerBody({ release, result, close }: {release:Release; result:Answer; close:()=>void}) {
   const { directory } = useReader();
@@ -120,14 +120,16 @@ export function AssistantProvider({ children }: {children: ReactNode}) {
     finally { pending.current.delete(id); }
   }
   function open(release:Release,summary=false,question?:string) {
-    show({release,summary}); prepare(release.id);
+    show({release,summary});
+    if (!summary) return;
+    prepare(release.id);
     if (question) void send(release.id,question);
   }
   return <Context.Provider value={{open,enabled,summaries,suggestions,prepare}}>
     {children}
     {r && panel && <Window panel close={close} title={<>{panel.summary ? <><Sparkles size={19} />{enabled ? "AI Summary" : "Summary"}</> :
       <><MessageCircleQuestion size={19} />Ask AI</>}<small>{r.heading}</small></>}>
-      {!enabled && !panel.summary ? <Empty icon={MessageCircleQuestion} title="Coming Soon" /> : <>
+      {!panel.summary ? <Empty icon={MessageCircleQuestion} title="Coming Soon" /> : <>
         <div className="rd-panel-body" aria-live="polite">
           {panel.summary && (summaries[r.id]?.length ? <ul>{summaries[r.id].map(point => <li key={point}>{point}</li>)}</ul> : <p>{r.subheading}</p>)}
           {enabled && !turns.length && <Questions rows={suggestions[r.id]} send={q => void send(r.id,q)} />}

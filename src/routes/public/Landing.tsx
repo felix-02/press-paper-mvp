@@ -69,8 +69,19 @@ function Updates() {
   </section>;
 }
 
+function NewspaperSlider() {
+  const first = "The Modern Day Newspaper";
+  const second = "Built for the Age of Artificial Intelligence";
+  return <div className="mp-newspaper">
+    <span className="sr-only">{first}. {second}.</span>
+    <div aria-hidden="true">
+      {Array.from({length:16},(_,i) => <span key={i}><i />{first}<i />{second}</span>)}
+    </div>
+  </div>;
+}
+
 export function Landing() {
-  usePageTitle("A Direct Line Between Institutions and the People They Serve");
+  usePageTitle();
   useEffect(() => { window.scrollTo(0,0); },[]);
   function updates() {
     const section = document.getElementById("updates")!;
@@ -80,11 +91,11 @@ export function Landing() {
   return <div className="mp-page">
     <PrelaunchHeader />
     <main>
+      <NewspaperSlider />
       <section className="mp-dark mp-intro">
         <div className="mp-hero mp-width">
           <div className="mp-bubbles"><span>Free to Publish</span><span>Now Onboarding Institutions</span></div>
           <h1>A Direct Line Between Institutions<br /> and the People They Serve</h1>
-          <p>The Modern-Day Newspaper, Rebuilt for the Age of Artificial Intelligence</p>
         </div>
         <div className="mp-strip"><div className="mp-width">
           <div><h3>For Institutions</h3><Actions /></div>

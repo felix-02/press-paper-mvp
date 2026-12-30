@@ -2,6 +2,8 @@
 
 This checklist covers the 59 homepage items and 107 signed-in items. “Done” describes the local implementation. The deployment steps and live email checks remain open. The numbers below refer to the developer guides, with the same screen numbers as the two All Screens PDFs.
 
+The [Small Fixes guide](./SMALL_FIXES_COVERAGE.md) supersedes the original email, profile filter, release, contact and homepage instructions where they differ.
+
 ## What needs confirmation
 
 - The referenced `Presspaper-Developer-Files.zip` was unavailable. All 38 decorative chart images come from the supplied final screens 5 and 6. They are PNGs extracted at the embedded resolution. Compare them to the original SVGs when available. The interface does not request statistics for those cards.
@@ -75,7 +77,7 @@ This checklist covers the 59 homepage items and 107 signed-in items. “Done” 
 | 3.1 | Initial card | Done | `src/routes/public/Landing.tsx` |
 | 3.2 | Invalid email | Done | `src/routes/public/Landing.tsx` |
 | 3.3 | Thank You | Done | `src/routes/public/Landing.tsx` |
-| 3.4 | Save to the existing list without emailing | Done · live delivery pending | `api/requests.js` |
+| 3.4 | Save to the existing list and confirm new subscribers | Updated by Small Fixes 1.9–1.14 | `api/requests.js` |
 
 ### 4 · Create an Institution Account
 
