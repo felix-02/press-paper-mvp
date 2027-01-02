@@ -1,3 +1,5 @@
+import company from "../../src/data/company.json" with {type:"json"};
+
 const zone = {timeZone:"Europe/London"};
 const date = new Intl.DateTimeFormat("en-GB",{...zone,day:"numeric",month:"short",year:"numeric"});
 const time = new Intl.DateTimeFormat("en-GB",{...zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
@@ -28,7 +30,7 @@ function content(kind, row) {
     };
     case "updates": return {
       subject:"You are on the Early Access List",
-      title:"You are on the List",
+      title:"You are on the Early Access List",
       intro:"Thank you for joining the early access list for Presspaper™. We will email you as soon as your early access is ready.",
       fields:[],
       last:question
@@ -73,7 +75,7 @@ export function receipt(kind,row,unsubscribe,now=new Date()) {
   const copyright = "© "+year.format(now)+" Presspaper. All Rights Reserved.";
   const text = ["Presspaper",title,greeting,intro+(duration ? duration+"." : ""),
     values.map(([key,value]) => key+": "+value).join("\n"),last,"Kind regards,\nPresspaper Support",
-    unsubscribe && reason+"\nUnsubscribe: "+unsubscribe,slogan+"\n"+copyright].filter(Boolean).join("\n\n");
+    unsubscribe && reason+"\nUnsubscribe: "+unsubscribe,slogan+"\n"+copyright,company.join("\n")].filter(Boolean).join("\n\n");
   const html = `<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${subject}</title><style>
@@ -99,7 +101,7 @@ export function receipt(kind,row,unsubscribe,now=new Date()) {
   </td></tr>
   <tr><td align="center" style="${font}padding:24px 0 0;color:#666;font-size:13px;line-height:21px;">
     ${unsubscribe ? reason+'<br><a style="color:#555;text-decoration:underline;" href="'+escape(unsubscribe)+'">Unsubscribe</a><br><br>' : ""}
-    ${slogan}<br>${copyright}
+    ${slogan}<br>${copyright}<br><br>${company.join("<br>")}
   </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->

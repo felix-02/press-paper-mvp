@@ -13,6 +13,7 @@ export function database() {
 
 export async function submitForm(req,res,submit) {
   res.setHeader("Cache-Control","no-store");
+  if (process.env.VITE_BACK_SOON === "true") return fail(res,503,"Back Soon");
   if (req.method !== "POST") return res.status(405).end();
   if (!req.headers["content-type"]?.startsWith("application/json")) return res.status(415).end();
   let body = req.body;
@@ -40,7 +41,6 @@ export async function save(db,res,table,submissionId,answers) {
   const id = submissionId ?? randomUUID();
   let {data,error} = await db.from(table).insert({id,...answers}).select().single();
   if (error?.code === "23505") {
-    if (table === "early_access_subscribers") return res.status(200).json({ok:true});
     const previous = await db.from(table).select("*").eq("id",id).single();
     if (!previous.data || Object.keys(answers).some(key => answers[key] !== previous.data[key])) return fail(res,409);
     data = previous.data;

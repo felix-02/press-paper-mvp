@@ -1,5 +1,7 @@
 # Presspaper Small Fixes
 
+The [Website, Emails and Policies update](./WEBSITE_RELEASE.md) supersedes the early access title, unsubscribe behaviour, policy wording and company footer below.
+
 This checklist follows the 31 pages of `Small-Fixes-Developer-Guide.pdf` and the 13 examples in `Small-Fixes-All-Screens.pdf`. The 69 entries below describe the local implementation. [Rollout steps and mail checks](./SUPABASE_SETUP.md#homepage-and-invitations) cover the database, Vercel and Resend.
 
 ## 1. Emails · screens 01–04

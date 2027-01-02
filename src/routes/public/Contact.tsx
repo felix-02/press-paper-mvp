@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { ArrowRight, Clock, Lock, Mail, Send, ShieldCheck } from "lucide-react";
 import { PrelaunchFooter, PrelaunchHeader } from "@/components/landing/PrelaunchChrome";
@@ -10,7 +11,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INFO = [
   { icon: Mail, title: "Email Us", body: "info@presspaper.ai" },
   { icon: Clock, title: "Response Time", body: "We usually reply within 1 to 2 working days." },
-  { icon: ShieldCheck, title: "Your Privacy Matters", body: "All messages are treated with the strictest confidentiality. We will never share your information." },
+  { icon: ShieldCheck, title: "Your Privacy Matters", body: "We use your details only to reply to you. We will never sell your information." },
 ];
 
 function ContactForm({reset}:{reset:()=>void}) {
@@ -31,7 +32,7 @@ function ContactForm({reset}:{reset:()=>void}) {
     if (!form.name.trim()) return fail("Please enter your name.");
     if (!EMAIL_RE.test(form.email.trim())) return fail("Please enter a valid email address.");
     if (!form.message.trim()) return fail("Please enter a message.");
-    if (!agree) return fail("Please agree to the Privacy Policy and Cookie Policy.");
+    if (!agree) return fail("Please confirm you have read the Privacy Policy and Cookie Policy.");
 
     await send(form);
   };
@@ -59,7 +60,7 @@ function ContactForm({reset}:{reset:()=>void}) {
 
           <label className="pp-contact-agree">
             <input type="checkbox" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
-            <span>I agree to the <a href="#privacy">Privacy Policy</a> and <a href="#cookie">Cookie Policy</a>.</span>
+            <span>I have read the <Link to="#privacy" preventScrollReset>Privacy Policy</Link> and <Link to="#cookie" preventScrollReset>Cookie Policy</Link>.</span>
           </label>
 
           {error && <span className="pp-contact-error" role="alert">{error}</span>}

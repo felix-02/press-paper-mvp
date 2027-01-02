@@ -1,4 +1,4 @@
-import { currentUKYear } from "@/lib/ukYear";
+import { CompanyFooter } from "@/components/landing/CompanyFooter";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/brand/Logo";
 
@@ -91,6 +91,9 @@ const FOOTER_COLS: {
         href: "mailto:info@presspaper.ai?subject=Institution%20access%20request",
       },
       { label: "Contact", href: "mailto:info@presspaper.ai" },
+      { label: "Privacy Policy", to: "#privacy" },
+      { label: "Cookie Policy", to: "#cookie" },
+      { label: "Cookie Settings", to: "#cookie-settings" },
     ],
   },
 ];
@@ -177,23 +180,7 @@ export function PublicFooter() {
           ))}
         </div>
 
-        <div
-          style={{
-            marginTop: 40,
-            paddingTop: 22,
-            borderTop: "1px solid var(--border-faint)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            fontSize: 12.5,
-            color: "var(--text-faint)",
-          }}
-        >
-          <span>
-            © {currentUKYear()} Presspaper. All Rights Reserved.
-          </span>
-          <span>Verified public information.</span>
-        </div>
+        <div className="mp-public-company"><CompanyFooter /></div>
       </div>
     </footer>
   );

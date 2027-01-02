@@ -1,0 +1,4 @@
+{
+  "version": "1 January 2027",
+  "pages": ["/", "/contact", "/create-account", "/request-brochure", "/login", "/sources", "/help", "/institution/:slug"]
+}

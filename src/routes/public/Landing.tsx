@@ -64,7 +64,9 @@ function Updates() {
           placeholder="Enter your email address" value={values.email} disabled={sending} onChange={e => change("email",e.target.value)} />
         <button className="mp-button mp-black" disabled={sending}>{sending ? <Busy /> : "Get Updates"}</button>
       </div>
-      {problem ? <Problem>{problem}</Problem> : <small><Lock size={14} /> We respect your privacy. No spam, ever.</small>}
+      {problem && <Problem>{problem}</Problem>}
+      <small><Lock size={14} /><span>We respect your privacy. No spam, ever.<br />
+        You can unsubscribe at any time. Read our <Link to="#privacy" preventScrollReset>Privacy Policy</Link>.</span></small>
     </form>}
   </section>;
 }
@@ -111,7 +113,7 @@ export function Landing() {
         <div className="mp-row"><h2>People are the Participants</h2>
           <p>Follow the institutions that matter to you and get updates directly from them, all in one place and easy to understand.</p>
         </div>
-        <Updates />
+        {import.meta.env.VITE_BACK_SOON === "true" ? <h2 id="updates" tabIndex={-1}>Back Soon</h2> : <Updates />}
       </section>
       <section className="mp-dark mp-close">
         <div className="mp-width">

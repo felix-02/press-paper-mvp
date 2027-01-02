@@ -2,7 +2,7 @@
 
 ## 1. Apply the schema
 
-For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0031` in order.
+For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0032` in order.
 
 For an existing project, apply only the individual files after its current migration version, in order. If an institute sees `permission denied for function valid_release_extras`, run [0025_release_extras_permissions.sql](./supabase/migrations/0025_release_extras_permissions.sql) by itself in the Supabase SQL Editor.
 
@@ -39,7 +39,8 @@ For an existing database already at 0028, apply these files in order on the test
 
 1. [0029_topic_catalogue.sql](./supabase/migrations/0029_topic_catalogue.sql) adds the subject IDs and hierarchy, converts existing interest labels, and checks release and interest selections. This preserves old posts. An author editing a published release without categories must select one. Drafts may have none.
 2. [0030_institution_requests.sql](./supabase/migrations/0030_institution_requests.sql) adds private request storage, a server rate limit and a signup guard. Deploy the matching invitation client in the same rollout. Older clients do not send the invite token.
-3. [0031_small_fixes.sql](./supabase/migrations/0031_small_fixes.sql) adds private contact and subscriber storage, delivery jobs and the public profile type lookup. It removes client access to reactions and preserves the existing records. If 0030 is already applied, run only 0031. Deploy the matching client and API functions together after the migration.
+3. [0031_small_fixes.sql](./supabase/migrations/0031_small_fixes.sql) adds private contact and subscriber storage, delivery jobs and the public profile type lookup. It removes client access to reactions and preserves the existing records.
+4. [0032_website_privacy.sql](./supabase/migrations/0032_website_privacy.sql) adds unsubscribe requests, active suppressions, opt-in renewal, aggregate visit counts and consent withdrawal. If the database is at 0031, run only 0032. Deploy the API and client together. Follow the [website release steps](./WEBSITE_RELEASE.md) before enabling the policies and analytics.
 
 Keep Supabase email registration enabled for invitations. The database checks the invited email and token against a pending team invitation or an active platform invitation. The existing confirmed-email acceptance flow still controls membership. Public requests create no password, account or invitation. Existing users sign in at `/login`. Use the privileged SQL bootstrap for the first administrator.
 
@@ -52,7 +53,7 @@ Set these variables in the test Vercel project for the server function. Use the 
 | `RESEND_API_KEY` | Permission to manage contacts and segments and send confirmation and staff emails |
 | `RESEND_SEGMENT_ID` | Existing contact segment, with `RESEND_AUDIENCE_ID` as the legacy fallback |
 | `CONTACT_TO_EMAIL` and `FROM_EMAIL` | Staff inbox and verified sender address. Customer replies go to `info@presspaper.ai` |
-| `PUBLIC_SITE_URL` | Public origin serving `/api/unsubscribe` for this database, including `https://` |
+| `PUBLIC_SITE_URL` | Canonical site origin. Early access mail always links to the public `https://presspaper.ai/unsubscribe` page |
 | `CRON_SECRET` | Bearer secret for the daily retry job |
 
 Run `vercel dev` for local function testing where the Vercel CLI and test credentials are configured. The standalone Vite server serves the frontend only. The test deployment is intended for `press-paper-mvp.vercel.app`. Use an isolated test database before enabling invite-only registration. Do not deploy to the public domain until Presspaper approves the policies and verifies all three test submissions.
@@ -61,7 +62,7 @@ Run `vercel dev` for local function testing where the Vercel CLI and test creden
 
 - Contact messages are stored in `public.contact_messages`. A unique reference appears on the screen and in both emails. The old app issued random references without storing them. The sequence uses PP-0000 through PP-0999 and then PP-10000 onwards to avoid reissuing any of the old numbers.
 - Account and brochure requests are stored in `public.institution_requests`. Filter by `kind` in the privileged console. Each new request gets a confirmation. Staff still verify accounts, issue invitations and send the personalised brochure manually within 3 to 5 working days. Existing requests do not receive retroactive confirmations.
-- Get Updates checks both `public.early_access_subscribers` and the existing Resend list. An existing member gets the same thank-you screen without a second email. A one-click link records the opt-out and removes the address from the configured segment. With no segment configured it sets the contact's global unsubscribe flag. Use the original segment to keep other lists separate.
+- Get Updates checks both `public.early_access_subscribers` and the existing Resend list. An existing member gets the same thank-you screen without a second email. An email link opens the prefilled form. Only submitting that form records a new opt-out. The private `public.unsubscribe_requests` table suppresses the address immediately while the server removes it from the segment. A fresh Get Updates signup can end the suppression. With no segment configured it sets the contact's global unsubscribe flag. Use the original segment to keep other lists separate.
 - A successful save creates separate delivery jobs for the customer and staff. The server tries both immediately. The Vercel cron calls `GET /api/requests` with the bearer secret daily at 06:15 UTC. It can retry up to ten pending jobs, including unsubscribe operations. Failed or interrupted jobs become eligible again after ten minutes.
 
 Run this read-only query from the privileged SQL editor to check pending jobs without displaying message text or email addresses.
@@ -73,7 +74,7 @@ where sent_at is null
 order by next_attempt;
 ```
 
-A populated `sent_at` means the provider accepted the operation. Check Resend's email events for actual delivery, a bounce or suppression. On staging, send from all three contact forms, request verification, request a brochure and join the early access list. Compare the reference in both inboxes, reply to confirm delivery to `info@presspaper.ai`, and check the one-click unsubscribe with a test address.
+A populated `sent_at` means the provider accepted the operation. Check Resend's email events for actual delivery, a bounce or suppression. On staging, send from all three contact forms, request verification, request a brochure and join the early access list. Compare the reference in both inboxes, reply to confirm delivery to `info@presspaper.ai`, and check the unsubscribe form with a test address. Disable open and click tracking for the Resend sending domain.
 
 For future topic changes edit `src/data/categories.json`, retaining existing IDs. Set `retired` to true to withdraw a category. Run `node scripts/category-seed.mjs` and save the generated SQL as the next data migration. The two-level topic catalogue is independent of the 24 institution types on the homepage and the institution’s own profile category.
 

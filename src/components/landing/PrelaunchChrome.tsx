@@ -1,7 +1,6 @@
-import { currentUKYear } from "@/lib/ukYear";
+import { CompanyFooter } from "./CompanyFooter";
 import { Link } from "react-router-dom";
 import { SiInstagram, SiSnapchat, SiTiktok, SiX, SiYoutube } from "react-icons/si";
-import { PolicyDialog } from "./PolicyDialog";
 import "./marketing.css";
 
 export function PrelaunchHeader() {
@@ -40,7 +39,8 @@ export function PrelaunchFooter() {
           <div className="mp-footer-legal">
             <div className="mp-footer-heading"><h3>Legal</h3></div>
             <Link to="#privacy">Privacy Policy</Link>
-            <Link to="#cookie">Cookie Policy</Link>
+            <Link to="#cookie" preventScrollReset>Cookie Policy</Link>
+            <Link to="#cookie-settings" preventScrollReset>Cookie Settings</Link>
           </div>
           <div>
             <div className="mp-footer-heading"><h3>Follow Us</h3></div>
@@ -54,8 +54,7 @@ export function PrelaunchFooter() {
           </div>
         </div>
       </div>
-      <div className="mp-copyright">© {currentUKYear()} Presspaper. All Rights Reserved.</div>
-      <PolicyDialog />
+      <CompanyFooter />
     </footer>
   );
 }

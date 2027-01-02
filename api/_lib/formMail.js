@@ -33,10 +33,15 @@ export async function onList(email,segmentId) {
   return false;
 }
 
-async function enrol(contacts,{email,segment_id:segmentId}) {
+async function enrol(contacts,{email,segment_id:segmentId,rejoined_at}) {
   const {data,error} = await call(() => contacts.get({email}));
   if (error && !missing(error)) throw error;
-  if (data?.unsubscribed) return false;
+  if (data?.unsubscribed) {
+    // A segment opt-in cannot override an unrelated global opt-out.
+    if (!rejoined_at || segmentId) return false;
+    const restored = await call(() => contacts.update({email,unsubscribed:false}));
+    if (restored.error) throw restored.error;
+  }
   if (!data?.id) {
     const created = await call(() => contacts.create({
       email,unsubscribed:false,...(segmentId && {segments:[{id:segmentId}]})
@@ -49,15 +54,17 @@ async function enrol(contacts,{email,segment_id:segmentId}) {
   return true;
 }
 
-function unsubscribeLink(token) {
-  const site = process.env.PUBLIC_SITE_URL || (process.env.VERCEL_URL && "https://"+process.env.VERCEL_URL) || "https://presspaper.ai";
-  return new URL("/api/unsubscribe?token="+token,site).href;
+async function blocked(db,email) {
+  const {data,error} = await db.rpc("updates_blocked",{p_email:email});
+  if (error || typeof data !== "boolean") throw Error("Suppression lookup failed");
+  return data;
 }
 
-async function deliver(resend,{kind,audience,payload:row,job_id}) {
+async function deliver(db,resend,{kind,audience,payload:row,job_id}) {
   if (!row) throw Error("Missing submission");
   const {email,segment_id:segmentId} = row;
   if (audience === "unsubscribe") {
+    if (row.cancelled) return;
     const {error} = await call(() => segmentId ? resend.contacts.segments.remove({email,segmentId})
       : resend.contacts.update({email,unsubscribed:true}));
     if (error && !missing(error)) throw error;
@@ -66,8 +73,9 @@ async function deliver(resend,{kind,audience,payload:row,job_id}) {
   const staff = audience === "staff";
   let link;
   if (kind === "updates" && !staff) {
-    if (row.unsubscribed_at || !await enrol(resend.contacts,row)) return;
-    link = unsubscribeLink(row.unsubscribe_token);
+    if (row.unsubscribed_at || await blocked(db,email)) return;
+    if (!await enrol(resend.contacts,row) || await blocked(db,email)) return;
+    link = "https://presspaper.ai/unsubscribe#code="+row.unsubscribe_token;
   }
   const env = process.env;
   const address = env.FROM_EMAIL?.match(/<([^>]+)>/)?.[1] || env.FROM_EMAIL || "onboarding@resend.dev";
@@ -76,8 +84,7 @@ async function deliver(resend,{kind,audience,payload:row,job_id}) {
     from:"Presspaper <"+address+">",
     to:staff ? env.CONTACT_TO_EMAIL || support : email,
     replyTo:staff ? email : support,
-    ...(staff ? staffNotification(kind,row) : receipt(kind,row,link)),
-    ...(link && {headers:{"List-Unsubscribe":"<"+link+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})
+    ...(staff ? staffNotification(kind,row) : receipt(kind,row,link))
   };
   const {error} = await call(() => resend.emails.send(message,{idempotencyKey}));
   if (error) throw error;
@@ -87,7 +94,7 @@ async function processJob(db,resend,job) {
   let timer;
   let failure;
   try {
-    await Promise.race([deliver(resend,job),new Promise((_,reject) => {
+    await Promise.race([deliver(db,resend,job),new Promise((_,reject) => {
       timer = setTimeout(() => reject(Error("Timeout")),8000);
     })]);
   } catch (error) {

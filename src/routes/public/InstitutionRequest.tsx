@@ -108,6 +108,11 @@ export function InstitutionRequest({brochure = false}:{brochure?:boolean}) {
           {brochure ? "Request Brochure" : "Submit for Verification"} {sending ? <Busy /> : <ArrowRight size={17} />}
         </button>
         {status === "failed" && <Problem>{failed}</Problem>}
+        <div className="mp-request-privacy">
+          {brochure ? "We use your details to prepare and send your brochure." :
+            "We use your details to check your institution and reply to you."}
+          <br />Read our <Link to="#privacy" preventScrollReset>Privacy Policy</Link>.
+        </div>
         {!brochure && <div className="mp-login">Already have an account? <Link to="/login">Log In</Link></div>}
       </form>}
     </main>

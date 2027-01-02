@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { ToastHost } from "@/components/primitives/ToastHost";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { ProtectedRoute } from "@/auth/ProtectedRoute";
-import { pageview } from "@/lib/analytics";
+import { WebsitePrivacy } from "@/components/landing/WebsitePrivacy";
+import { Unsubscribe } from "@/routes/public/Unsubscribe";
 import { Help } from "@/routes/Help";
 import { ReaderLayout } from "@/components/reader/ReaderSession";
 import { ReaderInstitution } from "@/routes/individual/ReaderInstitution";
@@ -68,14 +69,6 @@ function OnboardingGate() {
   return null;
 }
 
-function RouteTracker() {
-  const location = useLocation();
-  useEffect(() => {
-    pageview(location.pathname + location.search);
-  }, [location.pathname, location.search]);
-  return null;
-}
-
 /** Local/static-host fallback; Vercel serves production `/r/:id` via its API rewrite. */
 function SharedReleaseFallback() {
   const { id = "" } = useParams();
@@ -117,7 +110,11 @@ function ActiveInstitutionRoute({ children, teamScreen = false }: { children: Re
 }
 
 function Workspace() {
-  return <><RouteTracker /><OnboardingGate /><Outlet /><ToastHost /></>;
+  const {pathname} = useLocation();
+  if (import.meta.env.VITE_BACK_SOON === "true" && pathname !== "/") {
+    return <main className="mp-page mp-request"><h1>Back Soon</h1></main>;
+  }
+  return <><WebsitePrivacy /><OnboardingGate /><Outlet /><ToastHost /></>;
 }
 
 function LegacyProfile() {
@@ -146,6 +143,7 @@ const router = createBrowserRouter(createRoutesFromElements(
   <Route element={<Workspace />}>
     {/* Public (pure-black marketing + auth) — open */}
     <Route path="/" element={<Landing />} />
+    <Route path="/unsubscribe" element={<Unsubscribe />} />
     <Route path="/signup" element={<Navigate to="/create-account" replace />} />
     <Route path="/create-account" element={<InstitutionRequest key="account" />} />
     <Route path="/request-brochure" element={<InstitutionRequest key="brochure" brochure />} />

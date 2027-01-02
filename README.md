@@ -14,9 +14,9 @@ npm install
 npm run dev
 ```
 
-Set the Supabase URL and anon key in `.env`, then apply database migrations through `0031_small_fixes.sql`. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for the full setup and super-admin bootstrap.
+Set the Supabase URL and anon key in `.env`, then apply database migrations through `0032_website_privacy.sql`. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for the full setup and super-admin bootstrap.
 
-Contact, homepage requests, email confirmations and unsubscribe use Vercel server functions. See [setup and retry checks](./SUPABASE_SETUP.md#homepage-and-invitations) and the [small fixes checklist](./SMALL_FIXES_COVERAGE.md).
+Contact, homepage requests, email confirmations and unsubscribe use Vercel server functions. See [setup and retry checks](./SUPABASE_SETUP.md#homepage-and-invitations) and the [website checklist and release steps](./WEBSITE_RELEASE.md).
 
 ## Commands
 
@@ -46,6 +46,6 @@ Normal accounts never receive an admin navigation item. Direct `/admin` requests
 - Supabase Auth, Postgres RLS, Realtime, checked `SECURITY DEFINER` RPCs, Edge Functions
 - DOMPurify for institution-authored rich text
 - Vercel functions for `/r/:id` share pages and `/sitemap.xml`
-- Optional privacy-limited PostHog analytics
+- Optional consent-based EU website analytics and first-party visit totals
 
 See [DOCUMENTATION.md](./DOCUMENTATION.md) for implementation boundaries and [HOW_TO_RUN.md](./HOW_TO_RUN.md) for local and release workflows.

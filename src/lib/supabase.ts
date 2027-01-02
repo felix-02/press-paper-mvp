@@ -26,7 +26,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
       auth: {
         persistSession: true, // keeps the session across refreshes (localStorage)
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        detectSessionInUrl: typeof window === "undefined" || window.location.pathname !== "/unsubscribe",
       },
     })
   : null;

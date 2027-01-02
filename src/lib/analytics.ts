@@ -1,17 +1,4 @@
-import posthog from "posthog-js";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
-
-// Product analytics via PostHog (free tier). Entirely optional: with no
-// VITE_POSTHOG_KEY every call is a no-op, so the app is unaffected. When a key
-// is present, founders get real funnels, retention and active-user metrics in
-// the PostHog dashboard — the usage data investors want to see.
-
-const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
-const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || "https://us.i.posthog.com";
-
-let enabled = false;
-let lastPageview = "";
-let lastPageviewAt = 0;
 
 const SENSITIVE_KEY = /(token|secret|password|authorization|api[_-]?key|cookie|session|invite)/i;
 
@@ -47,49 +34,9 @@ function recordActivity(event: string, props?: Record<string, unknown>) {
   }).then(() => undefined, () => undefined);
 }
 
-export function initAnalytics() {
-  if (enabled || !KEY) return;
-  try {
-    posthog.init(KEY, {
-      api_host: HOST,
-      capture_pageview: false,
-      capture_pageleave: false,
-      autocapture: false,
-      disable_session_recording: true,
-      persistence: "localStorage",
-    });
-    enabled = true;
-  } catch {
-    enabled = false;
-  }
-}
-
+// First-party account activity is separate from optional website analytics.
 export function track(event: string, props?: Record<string, unknown>) {
   if (event !== "release_viewed") recordActivity(event, props);
-  if (enabled) {
-    try {
-      posthog.capture(event, props);
-    } catch {
-      /* ignore */
-    }
-  }
-}
-
-export function pageview(path: string) {
-  const safePath = analyticsPath(path);
-  const now = Date.now();
-  // React StrictMode intentionally replays effects in development. Keep the
-  // audit stream useful by suppressing only the immediate duplicate.
-  if (safePath === lastPageview && now - lastPageviewAt < 1000) return;
-  lastPageview = safePath;
-  lastPageviewAt = now;
-  if (enabled) {
-    try {
-      posthog.capture("$pageview", { $current_url: safePath });
-    } catch {
-      /* ignore */
-    }
-  }
 }
 
 export function analyticsPath(path: string): string {
@@ -100,23 +47,5 @@ export function analyticsPath(path: string): string {
       .replace(/^\/institution-invite\/[^/]+/i, "/institution-invite/[redacted]");
   } catch {
     return "/invalid-path";
-  }
-}
-
-export function identifyUser(id: string, props?: Record<string, unknown>) {
-  if (!enabled) return;
-  try {
-    posthog.identify(id, props);
-  } catch {
-    /* ignore */
-  }
-}
-
-export function resetAnalytics() {
-  if (!enabled) return;
-  try {
-    posthog.reset();
-  } catch {
-    /* ignore */
   }
 }

@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { collectRows } from "@/lib/reader";
 import { useAppStore } from "@/store/useAppStore";
-import { identifyUser, resetAnalytics, track } from "@/lib/analytics";
+import { track } from "@/lib/analytics";
 
 export type Role = "individual" | "institution";
 export type AccountStatus = "active" | "archived" | "banned";
@@ -143,7 +143,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile: p,
       error: p ? null : "Your account profile is missing. Contact support before continuing.",
     });
-    if (p) identifyUser(p.id, { role: p.role });
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -260,7 +259,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useAppStore.getState().reset();
     setUser(null);
     setProfileResult(null);
-    resetAnalytics();
   };
 
   const value: AuthValue = {

@@ -19,7 +19,7 @@ beforeEach(()=>{
   for(const [key,value] of Object.entries({VITE_SUPABASE_URL:"https://example.test",SUPABASE_SERVICE_ROLE_KEY:"example",CONTACT_TO_EMAIL:"requests@example.org",RESEND_API_KEY:"test",RESEND_SEGMENT_ID:"segment",CRON_SECRET:"secret"}))vi.stubEnv(key,value);
   for (const fn of Object.values(db)) fn.mockReturnValue(db);
   db.single.mockResolvedValue({data:row});
-  db.rpc.mockImplementation(async name=>({data:name==="allow_public_request"?true:jobs(row)}));
+  db.rpc.mockImplementation(async name=>({data:name==="allow_public_request"?true:name==="updates_blocked"?false:jobs(row)}));
   db.maybeSingle.mockResolvedValue({data:null});
   vi.stubEnv("PUBLIC_SITE_URL","https://presspaper.test");
   vi.stubEnv("FROM_EMAIL","Presspaper <mail@presspaper.test>");
@@ -97,34 +97,79 @@ describe("homepage forms",()=>{
     expect(db.insert).not.toHaveBeenCalled();
   });
 
-  it("enrols once and removes the member with the same private link by GET or POST",async()=>{
+
+  it("uses the permanent presspaper.ai link, checks the do-not-email list and suppresses duplicate submissions",async()=>{
     const token="997827bb-d4e6-4dfd-8d52-979eca92221a";
     const subscriber={id:row.id,created_at:row.created_at,email:row.email,unsubscribe_token:token,segment_id:"segment"};
-    db.single.mockResolvedValue({data:subscriber});
-    db.rpc.mockResolvedValueOnce({data:true}).mockResolvedValueOnce({data:jobs(subscriber)});
+    let joined = false;
+    db.rpc.mockImplementation(async name=>{
+      if(name==="allow_public_request")return {data:true};
+      if(name==="updates_blocked")return {data:false};
+      if(name==="join_updates") {
+        const id = joined ? null : row.id;
+        joined = true;
+        return {data:id};
+      }
+      return {data:jobs(subscriber)};
+    });
     contacts.get.mockResolvedValue({error:{statusCode:404}});
     contacts.create.mockResolvedValue({data:{id:"new"}});
     expect(await request("updates")).toBe(200);
     expect(contacts.create).toHaveBeenCalledWith({email:row.email,unsubscribed:false,segments:[{id:"segment"}]});
     const mail=send.mock.calls[0][0];
     expect(mail.subject).toEqual("You are on the Early Access List");
-    const link="https://presspaper.test/api/unsubscribe?token="+token;
-    expect(mail.text).toContain(link);
-    expect(mail.html).toContain(link);
-    expect(mail.headers["List-Unsubscribe"]).toBe("<"+link+">");
-    db.single.mockResolvedValueOnce({error:{code:"23505"}});
+    const link="https://presspaper.ai/unsubscribe#code="+token;
+    for(const body of [mail.html,mail.text]){
+      expect(body).toContain(link);
+      expect(body).toContain(mail.subject);
+      expect(body).not.toContain(row.email);
+      expect(body).not.toContain("vercel.app");
+    }
     expect(await request("updates")).toBe(200);
     expect(send).toHaveBeenCalledTimes(2);
-    db.maybeSingle.mockResolvedValueOnce({data:{id:row.id}});
-    db.rpc.mockResolvedValueOnce({data:jobs(subscriber,["unsubscribe"])});
-    contacts.segments.remove.mockResolvedValue({error:null});
-    for(const method of ["GET","POST"]) {
-      const res={setHeader:vi.fn(),send:vi.fn(),status:vi.fn().mockReturnThis()};
-      await unsubscribe({method,query:{token}},res);
-      expect(res.status).toHaveBeenCalledWith(200);
-    }
-    expect(db.eq).toHaveBeenCalledWith("unsubscribe_token",token);
+    expect(db.rpc).toHaveBeenCalledWith("updates_blocked",{p_email:row.email});
+  });
+
+  it("keeps a pending receipt from being sent once the address is suppressed",async()=>{
+    db.rpc.mockResolvedValueOnce({data:jobs({email:row.email},["receipt"])}).mockResolvedValueOnce({data:true});
+    expect(await request(null,{},"Bearer secret")).toBe(200);
+    expect(contacts.get).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+const code="997827bb-d4e6-4dfd-8d52-979eca92221a";
+async function optOut(body,method="POST"){
+  const res={setHeader:vi.fn(),end:vi.fn(),json:vi.fn(),redirect:vi.fn(),status:vi.fn().mockReturnThis()};
+  await unsubscribe({method,headers:{"content-type":"application/json"},query:{token:code},body:{code,...body}},res);
+  return res;
+}
+
+describe("unsubscribe",()=>{
+  it("keeps link scanners and lookups read-only, and rejects invalid codes",async()=>{
+    const get=await optOut({},"GET");
+    expect(get.redirect).toHaveBeenCalledWith(302,"/unsubscribe#code="+code);
+    db.maybeSingle.mockResolvedValueOnce({data:{email:row.email}});
+    expect((await optOut({action:"lookup"})).json).toHaveBeenCalledWith({ok:true,email:row.email});
+    expect((await optOut({action:"lookup"})).status).toHaveBeenCalledWith(404);
+    expect((await optOut({action:"unsubscribe",email:"bad@"})).status).toHaveBeenCalledWith(400);
+    expect(db.update).not.toHaveBeenCalled();
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it("accepts edited addresses, saves before removal and keeps the same response on repeat",async()=>{
+    const body={action:"unsubscribe",email:" OTHER@example.org "};
+    db.rpc.mockResolvedValueOnce({error:true});
+    expect((await optOut(body)).status).toHaveBeenCalledWith(503);
+    expect(contacts.segments.remove).not.toHaveBeenCalled();
+    const task=jobs({email:"other@example.org",segment_id:"segment"},["unsubscribe"]);
+    db.rpc.mockResolvedValueOnce({data:row.id}).mockResolvedValueOnce({data:task})
+      .mockResolvedValueOnce({data:row.id}).mockResolvedValueOnce({data:[]});
+    contacts.segments.remove.mockResolvedValue({error:{statusCode:404}});
+    for(let i=0;i<2;i++) expect((await optOut(body)).json).toHaveBeenCalledWith({ok:true});
+    expect(db.rpc).toHaveBeenCalledWith("request_unsubscribe",{p_token:code,p_email:"OTHER@example.org",p_segment:"segment"});
     expect(contacts.segments.remove).toHaveBeenCalledTimes(1);
-    expect(contacts.segments.remove).toHaveBeenCalledWith({email:row.email,segmentId:"segment"});
+    expect(contacts.segments.remove).toHaveBeenCalledWith({email:"other@example.org",segmentId:"segment"});
+    expect(send).not.toHaveBeenCalled();
   });
 });
