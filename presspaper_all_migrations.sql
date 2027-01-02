@@ -1,5 +1,5 @@
 -- ============================================================================
--- PRESSPAPER - ALL MIGRATIONS (0001 -> 0032), IN ORDER, IN ONE FILE.
+-- PRESSPAPER - ALL MIGRATIONS (0001 -> 0033), IN ORDER, IN ONE FILE.
 -- For a new Presspaper database, paste this entire file into the Supabase SQL Editor.
 -- For an existing database, apply each pending file in supabase/migrations in order.
 -- After running, make yourself the platform admin (once):
@@ -6370,3 +6370,11 @@ revoke all on function public.request_unsubscribe(uuid,text,text), public.update
   public.join_updates(uuid,text,text), public.count_website_visit(text,text,text) from public,anon,authenticated;
 grant execute on function public.request_unsubscribe(uuid,text,text), public.updates_blocked(text),
   public.join_updates(uuid,text,text), public.count_website_visit(text,text,text) to service_role;
+
+-- ////////////////////////////////////////////////////////////////////////
+-- 0033_institution_stats_read.sql
+-- ////////////////////////////////////////////////////////////////////////
+
+-- The institution dashboard filters by slug and reads the follower count.
+-- The SELECT policy in 0002 also needs an explicit grant on newer projects.
+grant select (slug, followers_count) on table public.institution_stats to authenticated;

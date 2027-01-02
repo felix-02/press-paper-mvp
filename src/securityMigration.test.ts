@@ -15,6 +15,7 @@ const releaseExtrasPermissionsSql = readFileSync(new URL("../supabase/migrations
 const orgReleaseTypesSql = readFileSync(new URL("../supabase/migrations/0026_org_release_types.sql", import.meta.url), "utf8");
 const customOrgReleaseTypesSql = readFileSync(new URL("../supabase/migrations/0027_custom_org_release_types.sql", import.meta.url), "utf8");
 const readerWorkspaceSql = readFileSync(new URL("../supabase/migrations/0028_reader_workspace.sql", import.meta.url), "utf8");
+const institutionStatsSql = readFileSync(new URL("../supabase/migrations/0033_institution_stats_read.sql", import.meta.url), "utf8");
 const aggregate = readFileSync(new URL("../presspaper_all_migrations.sql", import.meta.url), "utf8");
 
 describe("security migration", () => {
@@ -61,7 +62,13 @@ describe("security migration", () => {
     expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0029_topic_catalogue.sql", import.meta.url), "utf8"));
     expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0030_institution_requests.sql", import.meta.url), "utf8"));
     expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0031_small_fixes.sql", import.meta.url), "utf8"));
-    expect(aggregate.endsWith(readFileSync(new URL("../supabase/migrations/0032_website_privacy.sql", import.meta.url), "utf8"))).toBe(true);
+    expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0032_website_privacy.sql", import.meta.url), "utf8"));
+    expect(aggregate.endsWith(institutionStatsSql)).toBe(true);
+  });
+
+  it("explicitly grants signed-in analytics access to the follower count and slug", () => {
+    expect(institutionStatsSql).toContain("grant select (slug, followers_count) on table public.institution_stats to authenticated;");
+    expect(institutionStatsSql).not.toMatch(/\b(anon|insert|update|delete|all privileges)\b/i);
   });
 });
 
