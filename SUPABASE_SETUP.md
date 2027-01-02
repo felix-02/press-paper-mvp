@@ -2,7 +2,7 @@
 
 ## 1. Apply the schema
 
-For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0033` in order.
+For a new project, run [presspaper_all_migrations.sql](./presspaper_all_migrations.sql) in the Supabase SQL Editor. It contains migrations `0001` through `0034` in order.
 
 For an existing project, apply only the individual files after its current migration version, in order. If an institute sees `permission denied for function valid_release_extras`, run [0025_release_extras_permissions.sql](./supabase/migrations/0025_release_extras_permissions.sql) by itself in the Supabase SQL Editor.
 
@@ -41,7 +41,8 @@ For an existing database already at 0028, apply these files in order on the test
 2. [0030_institution_requests.sql](./supabase/migrations/0030_institution_requests.sql) adds private request storage, a server rate limit and a signup guard. Deploy the matching invitation client in the same rollout. Older clients do not send the invite token.
 3. [0031_small_fixes.sql](./supabase/migrations/0031_small_fixes.sql) adds private contact and subscriber storage, delivery jobs and the public profile type lookup. It removes client access to reactions and preserves the existing records.
 4. [0032_website_privacy.sql](./supabase/migrations/0032_website_privacy.sql) adds unsubscribe requests, active suppressions, opt-in renewal, aggregate visit counts and consent withdrawal. Deploy the API and client together. Follow the [website release steps](./WEBSITE_RELEASE.md) before enabling the policies and analytics.
-5. [0033_institution_stats_read.sql](./supabase/migrations/0033_institution_stats_read.sql) lets signed-in users read the organisation slug and follower count for the dashboard and analytics. Apply this file alone if the database is at 0032. The row policy in 0002 still applies. This permission change requires no data transfer.
+5. [0033_institution_stats_read.sql](./supabase/migrations/0033_institution_stats_read.sql) lets signed-in users read the organisation slug and follower count for the dashboard and analytics. The row policy in 0002 still applies.
+6. [0034_reader_permissions.sql](./supabase/migrations/0034_reader_permissions.sql) grants signed-in readers the operations used for saves, follows, watchlists and comments. Apply this file alone if the database is at 0033. Existing row policies continue to control access. Neither permissions migration requires a data transfer.
 
 Keep Supabase email registration enabled for invitations. The database checks the invited email and token against a pending team invitation or an active platform invitation. The existing confirmed-email acceptance flow still controls membership. Public requests create no password, account or invitation. Existing users sign in at `/login`. Use the privileged SQL bootstrap for the first administrator.
 

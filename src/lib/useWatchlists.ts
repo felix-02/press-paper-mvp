@@ -89,7 +89,10 @@ export function useWatchlists() {
 
   const addItem = async (watchlistId: string, releaseId: string) => {
     if (!supabase) return false;
-    const { error } = await supabase.from("watchlist_items").upsert({ watchlist_id: watchlistId, release_id: releaseId });
+    const { error } = await supabase.from("watchlist_items").upsert(
+      { watchlist_id: watchlistId, release_id: releaseId },
+      { onConflict: "watchlist_id,release_id", ignoreDuplicates: true }
+    );
     if (error) return false;
     await refresh();
     return true;

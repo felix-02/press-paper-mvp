@@ -16,6 +16,7 @@ const orgReleaseTypesSql = readFileSync(new URL("../supabase/migrations/0026_org
 const customOrgReleaseTypesSql = readFileSync(new URL("../supabase/migrations/0027_custom_org_release_types.sql", import.meta.url), "utf8");
 const readerWorkspaceSql = readFileSync(new URL("../supabase/migrations/0028_reader_workspace.sql", import.meta.url), "utf8");
 const institutionStatsSql = readFileSync(new URL("../supabase/migrations/0033_institution_stats_read.sql", import.meta.url), "utf8");
+const readerPermissionsSql = readFileSync(new URL("../supabase/migrations/0034_reader_permissions.sql", import.meta.url), "utf8");
 const aggregate = readFileSync(new URL("../presspaper_all_migrations.sql", import.meta.url), "utf8");
 
 describe("security migration", () => {
@@ -63,12 +64,27 @@ describe("security migration", () => {
     expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0030_institution_requests.sql", import.meta.url), "utf8"));
     expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0031_small_fixes.sql", import.meta.url), "utf8"));
     expect(aggregate).toContain(readFileSync(new URL("../supabase/migrations/0032_website_privacy.sql", import.meta.url), "utf8"));
-    expect(aggregate.endsWith(institutionStatsSql)).toBe(true);
+    expect(aggregate).toContain(institutionStatsSql);
+    expect(aggregate.endsWith(readerPermissionsSql)).toBe(true);
   });
 
   it("explicitly grants signed-in analytics access to the follower count and slug", () => {
     expect(institutionStatsSql).toContain("grant select (slug, followers_count) on table public.institution_stats to authenticated;");
     expect(institutionStatsSql).not.toMatch(/\b(anon|insert|update|delete|all privileges)\b/i);
+  });
+
+  it("limits reader writes to the fields used by the signed-in client and watchlist RPCs", () => {
+    const grants = readerPermissionsSql.replace(/--.*/g, "").replace(/\s+/g, " ").trim();
+    for (const [table, fields] of [
+      ["saved_releases", "user_id, release_id"],
+      ["follows", "follower, institution_slug"],
+      ["watchlist_items", "watchlist_id, release_id"],
+    ]) {
+      expect(grants).toContain(`grant select, insert (${fields}), delete on table public.${table} to authenticated;`);
+    }
+    expect(grants).toContain("insert (user_id, name), update (name, last_used_at), delete on table public.watchlists to authenticated;");
+    expect(grants).toContain("insert (release_id, author, author_name, body, parent_id) on table public.comments to authenticated;");
+    expect(grants).not.toMatch(/\b(anon|grant all|disable row level security|to public)\b/i);
   });
 });
 
